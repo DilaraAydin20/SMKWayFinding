@@ -800,7 +800,9 @@ export default {
             zoom: 19,
             minZoom: 17,
             maxZoom: 22,
-            scrollWheelZoom: false
+            scrollWheelZoom: true,
+            touchZoom: true,
+            doubleClickZoom: true
           })
         }
 
