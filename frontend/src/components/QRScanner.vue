@@ -55,6 +55,9 @@ export default {
 
         await this.waitForVideoElement()
 
+      this.videoElement = this.$refs.videoEl
+      this.canvasElement = this.$refs.canvasEl
+
         if (!this.videoElement) throw new Error('Camera view not found.')
 
         this.videoElement.srcObject = this.stream
