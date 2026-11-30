@@ -88,8 +88,16 @@ function itemToRecord(item) {
   const artistVal = sanitize(item.artist) || null
   const year = sanitize(item.year_of_publication) || null
   const descriptionEn = sanitize(item.descriptions?.en || item.description_en || null)
-  const descriptionDa = sanitize(item.descriptions?.da || item.description_da || null)
-  const webUrl = sanitize(item.frontend_url) || null
+const descriptionDa = sanitize(
+  item.labels?.find(label => label.type === 'CATALOGUETEXT')?.text ||
+  item.labels?.find(label => label.type === 'EXHIBITIONTEXT')?.text ||
+  item.labels?.find(label => label.type === 'OTHERTEXT')?.text ||
+  item.descriptions?.da ||
+  item.description_da ||
+  null
+)
+
+const webUrl = sanitize(item.frontend_url) || null
   const locationName = sanitize(item.current_location_name)?.trim() || null
   const imageThumbnail = item.image_thumbnail || null
 
