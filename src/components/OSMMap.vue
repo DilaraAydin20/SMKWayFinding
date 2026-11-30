@@ -1744,7 +1744,7 @@ watch(locale, () => {
 }
 
 .map-frame {
-  border: 8px solid var(--smk-accent);
+  border: 12px solid var(--smk-accent);
   border-radius: 0;
   background: var(--smk-paper);
 }

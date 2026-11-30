@@ -9,8 +9,8 @@ import {
   setColorStyle,
   setTheme
 } from '../theme.js'
-import logoBlack from '../assets/brand/smk-logo-black.png'
-import logoWhite from '../assets/brand/smk-logo-white.png'
+import logoBlack from '../assets/brand/SMK logo black.png'
+import logoWhite from '../assets/brand/SMK logo white.png'
 
 const { locale, t } = useI18n()
 const theme = ref(getInitialTheme())
@@ -108,7 +108,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closePaletteOn
           <svg v-else aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z" />
           </svg>
-          <span>{{ t(theme === 'dark' ? 'app.lightMode' : 'app.darkMode') }}</span>
         </button>
         <div class="header-selectors">
           <div class="color-style-switcher">
@@ -318,6 +317,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closePaletteOn
   min-width: 56px;
   min-height: 40px;
   padding: 6px 8px;
+  border: 1px solid var(--smk-line);
+  border-radius: 0;
   background: var(--smk-surface);
   color: var(--smk-ink);
   font: inherit;
@@ -342,6 +343,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closePaletteOn
   height: 40px;
   place-items: center;
   padding: 0;
+  border: 1px solid var(--smk-line);
+  border-radius: 0;
   background: transparent;
   color: var(--smk-ink);
 }
