@@ -82,6 +82,24 @@ Rendering: Uses Leaflet.js to render actual OSM way coordinates as polygons on t
       <!-- Leaflet map container -->
       <div id="osm-map" :class="{ 'map-display': true, 'disabled': isLoading }"></div>
 
+  <div v-if="showStartOptions" class="route-prompt">
+  <div class="start-options">
+    <h3>{{ $t('map.chooseStartPoint') }}</h3>
+
+    <button class="btn" @click="useCurrentLocation">
+      {{ $t('map.useCurrentLocation') }} ({{ currentRoomName }})
+    </button>
+
+    <button class="btn" @click="chooseManualStart">
+      {{ $t('map.chooseManualStart') }}
+    </button>
+
+    <button class="btn btn-secondary" @click="showStartOptions = false">
+      {{ $t('map.cancel') }}
+    </button>
+  </div>
+</div>
+
       <div v-if="pathfindingStep !== 'idle'" class="route-prompt" role="status" aria-live="polite">
         <p>{{ pathfindingPrompt }}</p>
         <button
@@ -214,6 +232,7 @@ export default {
       store: useMuseumwayfinding(),
       currentLevel: '1',
       pathfindingStep: 'idle',
+      showStartOptions: false,
       selectedStartRoom: null,
       selectedDestinationRoom: null,
       routeWarnings: [],
@@ -270,13 +289,32 @@ export default {
       return this.store.isInRoom
     }
   },
-  watch: {
-    '$i18n.locale'() {
-      this.indoorWaysRef.forEach(way => {
-        way.layer?.setPopupContent(this.getIndoorPopupContent(way))
-      })
-    }
+ watch: {
+  'store.currentLocation'(roomId) {
+    const room = this.indoorWaysRef.find(
+      way => String(way.id) === String(roomId)
+    )
+
+    if (!room || !this.isMapLoaded) return
+
+    this.selectLevel(String(room.level - 1))
+    this.refreshPathfindingStyles()
+
+    this.osmMapInstance.map.fitBounds(
+      L.latLngBounds(room.coordinates),
+      {
+        padding: [50, 50],
+        maxZoom: 21
+      }
+    )
   },
+
+  '$i18n.locale'() {
+    this.indoorWaysRef.forEach(way => {
+      way.layer?.setPopupContent(this.getIndoorPopupContent(way))
+    })
+  }
+},
   mounted() {
     this.loadOSMData()
   },
@@ -315,10 +353,44 @@ export default {
     startPathfinding() {
       this.selectedStartRoom = null
       this.selectedDestinationRoom = null
-      this.pathfindingStep = 'origin'
+
       this.clearPathfindingRoute()
       this.refreshPathfindingStyles()
+
+      if (this.store.isInRoom) {
+        this.showStartOptions = true
+        this.pathfindingStep = 'idle'
+      } else {
+        this.showStartOptions = false
+        this.pathfindingStep = 'origin'
+      }
     },
+
+    useCurrentLocation() {
+      const currentRoom = this.indoorWaysRef.find(
+        way => String(way.id) === this.store.currentLocation
+      )
+
+      if (!currentRoom) {
+        this.chooseManualStart()
+        return
+      }
+
+      this.selectedStartRoom = currentRoom
+      this.showStartOptions = false
+      this.pathfindingStep = 'destination'
+
+      this.selectLevel(String(currentRoom.level - 1))
+      this.refreshPathfindingStyles()
+    },
+
+    chooseManualStart() {
+      this.selectedStartRoom = null
+      this.showStartOptions = false
+      this.pathfindingStep = 'origin'
+      this.refreshPathfindingStyles()
+    },
+
     cancelPathfinding() {
       this.pathfindingStep = 'idle'
       this.selectedStartRoom = null
@@ -327,7 +399,10 @@ export default {
       this.refreshPathfindingStyles()
     },
     selectRoomForPathfinding(way) {
-      if (way.type !== 'room') return
+      if (
+        way.type !== 'room' &&
+        !(way.type === 'area' && way.otherTags?.ref)
+      ) return
 
       if (this.pathfindingStep === 'origin') {
         this.selectedStartRoom = way
@@ -348,6 +423,14 @@ export default {
       return this.selectedStartRoom?.id === way.id || this.selectedDestinationRoom?.id === way.id
     },
     getWayStyle(way) {
+      if (String(way.id) === this.store.currentLocation) {
+        return {
+          color: '#2563eb',
+          fillColor: '#2563eb',
+          fillOpacity: 0.4,
+          weight: 4
+        }
+      }
       if (this.searchedRoom?.id === way.id) {
         return { color: 'var(--smk-ink)', fillColor: 'var(--smk-ink)', fillOpacity: 0.4, weight: 4 }
       }
@@ -651,7 +734,7 @@ export default {
         }
       }
 
-      this.selectLevel(String(startLevel))
+      this.selectLevel(String(startLevel - 1))
     },
     clearRoomHighlight() {
       this.searchedRoom = null
@@ -717,7 +800,9 @@ export default {
             zoom: 19,
             minZoom: 17,
             maxZoom: 22,
-            scrollWheelZoom: false
+            scrollWheelZoom: true,
+            touchZoom: true,
+            doubleClickZoom: true
           })
         }
 
@@ -975,6 +1060,18 @@ export default {
       })
 
       this.indoorWaysRef = indoorWaysFound
+
+     this.store.rooms = indoorWaysFound
+  .filter(way =>
+    way.type === 'room' ||
+    (way.type === 'area' && way.otherTags?.ref)
+  )
+  .map(way => ({
+    id: String(way.id),
+    name: way.name,
+    level: way.level,
+    ref: way.otherTags?.ref
+  }))
 
       const levelsPresent = new Set(indoorWaysFound.map(w => w.level))
       console.log(`Processed ${indoorWaysFound.length} indoor ways from OSM data. Levels present:`, [...levelsPresent].sort((a, b) => a - b))
@@ -1244,6 +1341,25 @@ export default {
   border-radius: 0;
   background-color: var(--smk-paper);
   border: 1px solid var(--smk-ink);
+}
+
+.start-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.start-options h3 {
+  margin: 0 0 5px;
+  font-size: 16px;
+  text-align: center;
+}
+
+.start-options .btn {
+  width: 100%;
+  white-space: normal;
+  text-align: center;
 }
 
 .route-prompt p {
