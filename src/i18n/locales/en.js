@@ -72,7 +72,6 @@ export default {
     scanQr: 'Scan QR code',
     closeInfo: 'Close information',
     museum: 'Museum',
-    buildingTitle: 'SMK building',
     location: 'Location',
     note: 'Note',
     dataSource: 'Data source',

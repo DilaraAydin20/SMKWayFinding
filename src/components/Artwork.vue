@@ -15,6 +15,7 @@ const countsLoaded = ref(false)
 const isLoading = ref(false)
 const loadError = ref(false)
 const selectedArtwork = ref(null)
+const selectedImageArtwork = ref(null)
 const totalPages = computed(() => Math.ceil(
   (onDisplayCount.value + notOnDisplayCount.value) / artworksPerPage
 ))
@@ -115,12 +116,19 @@ onMounted(() => loadPage(1))
 
   <section id="artwork" :aria-label="t('artwork.ariaLabel')">
     <article v-for="(artwork, index) in artworks" :key="artwork.object_number || index" class="card">
-      <img
-        class="cardImage"
-        :src="artwork.image_thumbnail || noImage"
-        :alt="artworkTitle(artwork)"
-        loading="lazy"
-      />
+      <button
+        class="cardImageButton"
+        type="button"
+        :aria-label="artworkTitle(artwork)"
+        @click="selectedImageArtwork = artwork"
+      >
+        <img
+          class="cardImage"
+          :src="artwork.image_thumbnail || noImage"
+          :alt="artworkTitle(artwork)"
+          loading="lazy"
+        />
+      </button>
       <h3 class="cardTitle">{{ artworkTitle(artwork) }}</h3>
       <p v-if="artworkArtist(artwork)" class="cardAuthor">{{ artworkArtist(artwork) }}</p>
       <span
@@ -176,6 +184,33 @@ onMounted(() => loadPage(1))
     </button>
   </nav>
 
+  <div
+    v-if="selectedImageArtwork"
+    class="image-lightbox-backdrop"
+    @click.self="selectedImageArtwork = null"
+    @keydown.esc.window="selectedImageArtwork = null"
+  >
+    <div
+      class="image-lightbox"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="artworkTitle(selectedImageArtwork)"
+      @click.self="selectedImageArtwork = null"
+    >
+      <button
+        type="button"
+        class="image-lightbox-close"
+        :aria-label="t('artwork.close')"
+        @click="selectedImageArtwork = null"
+      >×</button>
+      <img
+        class="image-lightbox-image"
+        :src="selectedImageArtwork.image_thumbnail || noImage"
+        :alt="artworkTitle(selectedImageArtwork)"
+      />
+    </div>
+  </div>
+
   <div v-if="selectedArtwork" class="modal-backdrop" @click.self="selectedArtwork = null">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="artwork-audio-title">
       <button
@@ -200,7 +235,6 @@ onMounted(() => loadPage(1))
     margin: 40px auto 0;
     padding: clamp(24px, 5vw, 56px);
     overflow: hidden;
-    border-left: 5px solid var(--smk-accent);
     background: var(--smk-accent-soft);
   }
 
@@ -254,27 +288,30 @@ onMounted(() => loadPage(1))
     max-width: none;
     height: 100%;
     padding: 12px;
-    border: 1px solid var(--smk-line);
+    border: 0;
     border-radius: 0;
     background: var(--smk-paper);
     box-shadow: none;
-    transition: border-color 180ms ease, background-color 180ms ease;
   }
 
-  #artwork :deep(.card:hover) {
-    border-color: var(--smk-accent);
-    background: var(--smk-accent-soft);
-  }
-
-  #artwork :deep(.cardImage) {
+  #artwork :deep(.cardImageButton) {
     order: -1;
     display: block;
     width: 100%;
     height: 240px;
     flex: 0 0 240px;
     margin-bottom: 16px;
-    border-radius: 0;
+    padding: 0;
+    border: 0;
     background: var(--smk-surface);
+    cursor: zoom-in;
+  }
+
+  #artwork :deep(.cardImage) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
     object-fit: contain;
   }
 
@@ -297,7 +334,7 @@ onMounted(() => loadPage(1))
     align-self: flex-start;
     margin: auto 0 0;
     padding: 5px 8px;
-    border: 1px solid var(--smk-line);
+    border: 0;
     border-radius: 0;
     background: var(--smk-surface);
     color: var(--smk-ink);
@@ -313,7 +350,7 @@ onMounted(() => loadPage(1))
     width: fit-content;
     margin: 0 0 12px;
     padding: 6px 10px;
-    border: 1px solid var(--smk-line);
+    border: 0;
     border-radius: 0;
     background: var(--smk-surface);
     color: var(--smk-ink);
@@ -332,7 +369,6 @@ onMounted(() => loadPage(1))
   }
 
   #artwork :deep(.cardDisplay--on-display) {
-    border-color: var(--smk-green);
     background: var(--smk-green-soft);
     color: var(--smk-green);
   }
@@ -349,7 +385,7 @@ onMounted(() => loadPage(1))
     min-height: 44px;
     margin-top: 8px;
     padding: 10px 14px;
-    border: 1px solid var(--smk-accent-strong);
+    border: 0;
     border-radius: 0;
     background: var(--smk-accent-strong);
     color: var(--smk-on-color);
@@ -395,18 +431,12 @@ onMounted(() => loadPage(1))
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    #artwork :deep(.card) {
-      transition: none;
-    }
-  }
-
     #artwork :deep(.cardDescBtn) {
     order: 2;
     min-height: 44px;
     margin-top: 8px;
     padding: 10px 14px;
-    border: 1px solid var(--smk-accent-strong);
+    border: 0;
     border-radius: 0;
     background: var(--smk-secondary-soft);
     color: var(--smk-secondary-strong);
@@ -445,7 +475,7 @@ onMounted(() => loadPage(1))
     min-width: 40px;
     min-height: 40px;
     padding: 8px 12px;
-    border: 1px solid var(--smk-line);
+    border: 0;
     border-radius: 0;
     background: var(--smk-paper);
     color: var(--smk-ink);
@@ -453,7 +483,6 @@ onMounted(() => loadPage(1))
   }
 
   .pagination button[aria-current="page"] {
-    border-color: var(--smk-accent-strong);
     background: var(--smk-accent-strong);
     color: var(--smk-on-color);
   }
@@ -486,7 +515,7 @@ onMounted(() => loadPage(1))
     max-height: 90vh;
     overflow-y: auto;
     padding: 12px;
-    border: 1px solid var(--smk-line);
+    border: 0;
     border-radius: 0;
     background: var(--smk-paper);
   }
@@ -497,8 +526,7 @@ onMounted(() => loadPage(1))
     right: 8px;
     width: 36px;
     height: 36px;
-    border: none;
-    border: 1px solid var(--smk-accent-strong);
+    border: 0;
     border-radius: 0;
     background: var(--smk-accent-soft);
     color: var(--smk-accent-strong);
@@ -508,5 +536,50 @@ onMounted(() => loadPage(1))
   .modal-close:hover {
     background: var(--smk-accent-strong);
     color: var(--smk-on-color);
+  }
+
+  .image-lightbox-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 6000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgb(0 0 0 / 82%);
+  }
+
+  .image-lightbox {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
+
+  .image-lightbox-image {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  .image-lightbox-close {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 1;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: var(--smk-accent-strong);
+    color: var(--smk-on-color);
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .image-lightbox-close:hover {
+    background: var(--smk-accent-hover);
   }
 </style>

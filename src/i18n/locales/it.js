@@ -72,7 +72,6 @@ export default {
     scanQr: 'Scansiona il codice QR',
     closeInfo: 'Chiudi informazioni',
     museum: 'Museo',
-    buildingTitle: 'Edificio SMK',
     location: 'Posizione',
     note: 'Nota',
     dataSource: 'Fonte dei dati',

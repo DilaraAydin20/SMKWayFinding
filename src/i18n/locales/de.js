@@ -72,7 +72,6 @@ export default {
     scanQr: 'QR-Code scannen',
     closeInfo: 'Information schließen',
     museum: 'Museum',
-    buildingTitle: 'SMK-Gebäude',
     location: 'Standort',
     note: 'Hinweis',
     dataSource: 'Datenquelle',

@@ -5,7 +5,7 @@ import Homepage from '../views/homepage.vue'
 const router = createRouter({
   history: createWebHistory(),
   scrollBehavior(to) {
-    if (to.hash) return { el: to.hash }
+    if (to.hash && to.path !== '/') return { el: to.hash }
     return { top: 0 }
   },
   routes: [

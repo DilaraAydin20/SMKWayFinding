@@ -72,7 +72,6 @@ export default {
     scanQr: 'Scanner un QR code',
     closeInfo: 'Fermer les informations',
     museum: 'Musée',
-    buildingTitle: 'Bâtiment du SMK',
     location: 'Lieu',
     note: 'Remarque',
     dataSource: 'Source des données',

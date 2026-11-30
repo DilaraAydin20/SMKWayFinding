@@ -72,7 +72,6 @@ export default {
     scanQr: 'Skanna QR-kod',
     closeInfo: 'Stäng information',
     museum: 'Museum',
-    buildingTitle: 'SMK-byggnaden',
     location: 'Plats',
     note: 'Obs!',
     dataSource: 'Datakälla',

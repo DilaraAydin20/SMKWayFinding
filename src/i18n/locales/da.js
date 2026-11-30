@@ -72,7 +72,6 @@ export default {
     scanQr: 'Scan QR-kode',
     closeInfo: 'Luk information',
     museum: 'Museum',
-    buildingTitle: 'SMK-bygningen',
     location: 'Placering',
     note: 'Bemærk',
     dataSource: 'Datakilde',

@@ -1,13 +1,33 @@
 <script setup>
+import { onBeforeUnmount, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import OSMMap from '../components/OSMMap.vue'
 import VisitInformation from '../components/VisitInformation.vue'
 const { t } = useI18n()
+const homepageBackgroundImages = Object.values(import.meta.glob(
+  '../images/homepageBackgrounds/*.{jpg,jpeg,png,webp,avif}',
+  { eager: true, query: '?url', import: 'default' }
+))
+
+if (homepageBackgroundImages.length === 0) {
+  throw new Error('No homepage background images found')
+}
+
+onMounted(() => {
+  const image = homepageBackgroundImages[Math.floor(Math.random() * homepageBackgroundImages.length)]
+  document.body.style.setProperty('--homepage-background-image', `url("${image}")`)
+  document.body.classList.add('homepage-background')
+})
+
+onBeforeUnmount(() => {
+  document.body.classList.remove('homepage-background')
+  document.body.style.removeProperty('--homepage-background-image')
+})
 </script>
 
 <template>
   <main class="app-main">
-    <section id="map" class="content-section" :aria-label="t('app.map')">
+    <section class="content-section" :aria-label="t('app.map')">
       <OSMMap />
     </section>
 
@@ -29,6 +49,14 @@ const { t } = useI18n()
   gap: 20px;
   width: min(calc(100% - 32px), 1600px);
   margin: 20px auto 0;
+}
+
+body.homepage-background {
+  background-image: var(--homepage-background-image);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-attachment: fixed;
 }
 
 .content-section {

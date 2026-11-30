@@ -90,7 +90,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closePaletteOn
     </button>
     <div id="header-menu" class="header-menu" :class="{ 'is-open': menuOpen }">
       <nav class="primary-navigation" :aria-label="t('app.navigation')">
-        <RouterLink to="/#map" @click="closeMenu">{{ t('app.map') }}</RouterLink>
+        <RouterLink to="/" @click="closeMenu">{{ t('app.map') }}</RouterLink>
         <RouterLink to="/artworks" @click="closeMenu">{{ t('app.artworks') }}</RouterLink>
       </nav>
       <div class="header-utilities">
@@ -454,6 +454,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closePaletteOn
 
   .color-style-switcher {
     justify-content: center;
+  }
+
+  .palette-menu {
+    grid-template-columns: 40px;
   }
 
   .language-switcher select {

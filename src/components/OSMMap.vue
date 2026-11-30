@@ -195,34 +195,17 @@ Rendering: Uses Leaflet.js to render actual OSM way coordinates as polygons on t
 <script setup>
 const cameraIconPath = 'M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2'
 const xIconPath = 'M6.25 6.3a.75.75 0 011.06 0L12 10.94l4.69-4.68a.75.75 0 011.06 1.06L13.06 12l4.69 4.69a.75.75 0 01-1.06 1.06L12 13.06l-4.69 4.69a.75.75 0 01-1.06-1.06L10.94 12 6.25 7.31a.75.75 0 010-1.06z'
-import { createApp, defineComponent, h, ref, onMounted, computed, onUnmounted, watch } from 'vue'
+import { ref, onMounted, computed, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import QRScanner from './QRScanner.vue'
 import { useMuseumwayfinding } from '../store/museumWayfinding.js'
 import stairsIconUrl from '../assets/icons/stairs.svg'
 import elevatorIconUrl from '../assets/icons/elevator.svg'
-import { i18n } from '../i18n/index.js'
 
 // Store reference
 const store = useMuseumwayfinding()
 const { t, locale } = useI18n()
 const isInRoom = computed(() => store.isInRoom)
-
-const BuildingInfoContent = defineComponent({
-  setup() {
-    const { t } = useI18n()
-    return () => h('div', { class: 'building-info-content' }, [
-      h('h4', t('map.buildingTitle')),
-      h('p', [
-        h('strong', `${t('map.dataSource')}: `),
-        t('map.osmIndoor'),
-        h('br'),
-        h('strong', `${t('map.note')}: `),
-        t('map.mapNote')
-      ])
-    ])
-  }
-})
 
 // Local state using Vue refs for reactivity
 const currentLevel = ref('1')
@@ -244,7 +227,6 @@ let osmMapInstance = null
 const isMapLoaded = ref(false)
 const isLoading = ref(false)
 const errorMessage = ref(null)
-let infoControlApp = null
 const initialRetryDelayMs = 2000
 const maximumRetryDelayMs = 30000
 let retryDelayMs = initialRetryDelayMs
@@ -800,21 +782,6 @@ if (osmMapInstance?.map) {
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     }).addTo(osmMapInstance.map);
-
-    // Add detailed SMK building information control - using OSM data approach
-    const infoControl = L.control({ position: 'bottomleft' });
-    infoControl.onAdd = function() {
-      const div = L.DomUtil.create('div', 'building-info');
-      infoControlApp = createApp(BuildingInfoContent)
-      infoControlApp.use(i18n)
-      infoControlApp.mount(div)
-      return div;
-    };
-    infoControl.onRemove = function() {
-      infoControlApp?.unmount()
-      infoControlApp = null
-    }
-    infoControl.addTo(osmMapInstance.map);
 
     // Floor buttons are displayed over the map.
 
@@ -1449,10 +1416,6 @@ watch(locale, () => {
   color: white;
 }
 
-
-.building-info {
-  font-size: small;
-}
 
 /* ===== Drawer Transition Hooks (Vue-managed) ===== */
 
