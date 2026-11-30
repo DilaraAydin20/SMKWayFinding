@@ -5,22 +5,14 @@ export const useMuseumwayfinding = defineStore('museumwayfinding', {
     // Current user location (from QR code)
     currentLocation: null,
 
+    // Room selected as destination
+    destinationRoomId: null,
+
     // List of all rooms in the museum
     rooms: [],
 
     // List of artworks with their locations
-    artworks: [ {
-    id: 'test_artwork',
-    name: 'Testmaleri',
-    descriptions: {
-      da: 'Dette er et testmaleri på SMK. Beskrivelsen bruges til at teste vores QR-scanner og ElevenLabs.',
-      en: 'This is a test painting at SMK. This description is used to test our QR scanner and ElevenLabs.',
-      de: 'Dies ist ein Testgemälde im SMK.',
-      fr: 'Ceci est une peinture de test au SMK.',
-      sv: 'Detta är en testmålning på SMK.',
-      it: 'Questo è un dipinto di prova allo SMK.'
-    }
-  }],
+    artworks: [],
 
     // Artwork selected by scanning an artwork QR code
     selectedArtworkId: null,
