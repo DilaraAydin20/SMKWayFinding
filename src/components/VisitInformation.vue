@@ -58,8 +58,8 @@ function getRoomName(roomId) {
 
 .history-panel li {
   padding: 10px 12px;
-  border-left: 2px solid var(--smk-ink);
-  background: var(--smk-paper);
+  border-left: 2px solid var(--smk-accent);
+  background: var(--smk-accent-soft);
 }
 
 .empty-history {

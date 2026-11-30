@@ -200,8 +200,8 @@ onMounted(() => loadPage(1))
     margin: 40px auto 0;
     padding: clamp(24px, 5vw, 56px);
     overflow: hidden;
-    border-left: 5px solid var(--smk-ink);
-    background: var(--smk-surface);
+    border-left: 5px solid var(--smk-accent);
+    background: var(--smk-accent-soft);
   }
 
   .banner::before {
@@ -262,8 +262,8 @@ onMounted(() => loadPage(1))
   }
 
   #artwork :deep(.card:hover) {
-    border-color: var(--smk-ink);
-    background: var(--smk-surface);
+    border-color: var(--smk-accent);
+    background: var(--smk-accent-soft);
   }
 
   #artwork :deep(.cardImage) {
@@ -332,9 +332,9 @@ onMounted(() => loadPage(1))
   }
 
   #artwork :deep(.cardDisplay--on-display) {
-    border-color: #8d8d89;
-    background: #e8e8e5;
-    color: var(--smk-ink);
+    border-color: var(--smk-green);
+    background: var(--smk-green-soft);
+    color: var(--smk-green);
   }
 
   #artwork :deep(.cardDisplay:empty) {
@@ -349,10 +349,10 @@ onMounted(() => loadPage(1))
     min-height: 44px;
     margin-top: 8px;
     padding: 10px 14px;
-    border: 1px solid var(--smk-ink);
+    border: 1px solid var(--smk-accent-strong);
     border-radius: 0;
-    background: var(--smk-ink);
-    color: #fff;
+    background: var(--smk-accent-strong);
+    color: var(--smk-on-color);
     font-size: 0.9rem;
     font-weight: 700;
     text-align: center;
@@ -361,16 +361,16 @@ onMounted(() => loadPage(1))
   }
 
   #artwork :deep(.cardBtn:hover) {
-    background: #333;
+    background: var(--smk-accent-hover);
   }
 
   #artwork :deep(.cardBtn:focus-visible) {
-    outline: 3px solid var(--smk-ink);
+    outline: 3px solid var(--smk-accent);
     outline-offset: 3px;
   }
 
   #artwork :deep(.cardBtn[aria-disabled="true"]) {
-    background: #6b6b68;
+    background: var(--smk-muted);
     cursor: not-allowed;
     pointer-events: none;
   }
@@ -406,17 +406,18 @@ onMounted(() => loadPage(1))
     min-height: 44px;
     margin-top: 8px;
     padding: 10px 14px;
-    border: 1px solid var(--smk-ink);
+    border: 1px solid var(--smk-accent-strong);
     border-radius: 0;
-    background: var(--smk-paper);
-    color: var(--smk-ink);
+    background: var(--smk-secondary-soft);
+    color: var(--smk-secondary-strong);
     font-size: 0.9rem;
     font-weight: 700;
     cursor: pointer;
   }
 
   #artwork :deep(.cardDescBtn:hover) {
-    background: var(--smk-surface);
+    background: var(--smk-secondary-strong);
+    color: var(--smk-on-color);
   }
 
   .pagination-status {
@@ -452,9 +453,9 @@ onMounted(() => loadPage(1))
   }
 
   .pagination button[aria-current="page"] {
-    border-color: var(--smk-ink);
-    background: var(--smk-ink);
-    color: var(--smk-paper);
+    border-color: var(--smk-accent-strong);
+    background: var(--smk-accent-strong);
+    color: var(--smk-on-color);
   }
 
   .pagination button:disabled {
@@ -497,14 +498,15 @@ onMounted(() => loadPage(1))
     width: 36px;
     height: 36px;
     border: none;
-    border: 1px solid var(--smk-ink);
+    border: 1px solid var(--smk-accent-strong);
     border-radius: 0;
-    background: var(--smk-paper);
+    background: var(--smk-accent-soft);
+    color: var(--smk-accent-strong);
     cursor: pointer;
   }
 
   .modal-close:hover {
-    background: var(--smk-ink);
-    color: var(--smk-paper);
+    background: var(--smk-accent-strong);
+    color: var(--smk-on-color);
   }
 </style>

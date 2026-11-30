@@ -36,7 +36,7 @@
 
     <Transition name="fade" mode="out-in">
       <div v-if="scanErrorKey" key="error" class="scan-error" role="alert">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#dc3545" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--smk-danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"/>
           <path :d="warningCirclePath"/>
         </svg>
@@ -290,7 +290,7 @@ onUnmounted(stopScanning)
 h2 {
   margin: 0 0 16px 0;
   font-size: 18px;
-  color: #1a4d78;
+  color: var(--smk-accent-strong);
 }
 
 .scanner-controls {
@@ -391,14 +391,14 @@ h2 {
 }
 
 .scan-result {
-  background-color: #e9f7ef;
-  color: #1a4d78;
+  background-color: var(--smk-green-soft);
+  color: var(--smk-green);
 }
 
 .scan-result h3 {
   margin: 0 0 12px 0;
   font-size: 18px;
-  color: #28a745;
+  color: var(--smk-green);
 }
 
 .scan-result pre {
@@ -406,7 +406,7 @@ h2 {
   padding: 12px;
   border-radius: 8px;
   word-break: break-all;
-  font-family: monospace;
+  font-family: inherit;
   margin-top: 12px;
   font-size: 13px;
   line-height: 1.5;
@@ -532,21 +532,22 @@ h2 {
 }
 
 .scanner-controls .btn-primary {
-  background: var(--smk-ink);
-  color: var(--smk-paper);
+  background: var(--smk-accent-strong);
+  color: var(--smk-on-color);
 }
 
 .scanner-controls .btn-primary:hover:not(:disabled) {
-  background: #333;
+  background: var(--smk-accent-hover);
 }
 
 .scanning-controls .btn-secondary {
-  background: var(--smk-paper);
-  color: var(--smk-ink);
+  background: var(--smk-secondary-soft);
+  color: var(--smk-secondary-strong);
 }
 
 .scanning-controls .btn-secondary:hover:not(:disabled) {
-  background: var(--smk-surface);
+  background: var(--smk-secondary-strong);
+  color: var(--smk-on-color);
 }
 
 .scanning-area {
@@ -565,21 +566,21 @@ h2 {
 }
 
 .status-loading {
-  border-color: #9a9a94;
-  background: #f0f0ed;
-  color: var(--smk-ink);
+  border-color: var(--smk-blue);
+  background: var(--smk-blue-soft);
+  color: var(--smk-blue);
 }
 
 .status-error {
-  border-color: #9a9a94;
-  background: #f0f0ed;
-  color: #7a1717;
+  border-color: var(--smk-danger);
+  background: var(--smk-danger-soft);
+  color: var(--smk-danger);
 }
 
 .status-success {
-  border-color: #8a8a85;
-  background: #e8e8e5;
-  color: var(--smk-ink);
+  border-color: var(--smk-green);
+  background: var(--smk-green-soft);
+  color: var(--smk-green);
 }
 
 .scanner-video {
@@ -604,11 +605,17 @@ h2 {
 }
 
 .scan-error {
-  border-left: 3px solid #7a1717;
+  border-left: 3px solid var(--smk-danger);
+  background: var(--smk-danger-soft);
+  color: var(--smk-danger);
+}
+
+.scan-result {
+  background: var(--smk-green-soft);
 }
 
 .scan-result h3 {
-  color: var(--smk-ink);
+  color: var(--smk-green);
   font-weight: 600;
 }
 

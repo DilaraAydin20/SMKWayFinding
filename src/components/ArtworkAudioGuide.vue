@@ -162,7 +162,7 @@ onBeforeUnmount(() => {
   margin: 0;
   padding: 20px;
   border: 1px solid var(--smk-line);
-  background: var(--smk-paper);
+  background: var(--smk-secondary-soft);
 }
 
 .artwork-audio-panel h3 {
@@ -209,15 +209,15 @@ onBeforeUnmount(() => {
 .artwork-audio-panel button {
   width: 100%;
   margin-top: 8px;
-  border: 1px solid var(--smk-ink);
+  border: 1px solid var(--smk-accent-strong);
   border-radius: 0;
-  background: var(--smk-ink);
-  color: var(--smk-paper);
+  background: var(--smk-accent-strong);
+  color: var(--smk-on-color);
   font-weight: 600;
 }
 
 .artwork-audio-panel button:hover:not(:disabled) {
-  background: #333;
+  background: var(--smk-accent-hover);
 }
 
 .artwork-audio-panel audio {
@@ -228,9 +228,9 @@ onBeforeUnmount(() => {
 .audio-error {
   margin: 12px 0 0;
   padding: 10px 12px;
-  border-left: 3px solid var(--smk-ink);
-  background: var(--smk-surface);
-  color: var(--smk-ink);
+  border-left: 3px solid var(--smk-danger);
+  background: var(--smk-danger-soft);
+  color: var(--smk-danger);
   line-height: 1.5;
 }
 

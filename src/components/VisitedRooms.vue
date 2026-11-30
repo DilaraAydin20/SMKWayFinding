@@ -67,8 +67,8 @@ function toggleExpand() {
   align-items: center;
   gap: 8px;
   padding: 12px 16px;
-  background-color: #f9f9f9;
-  border-bottom: 1px solid #eee;
+  background-color: var(--smk-surface);
+  border-bottom: 1px solid var(--smk-line);
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -77,7 +77,7 @@ function toggleExpand() {
 }
 
 .visited-rooms-header:hover {
-  background-color: #f0f0f0;
+  background-color: var(--smk-accent-soft);
 }
 
 .visited-rooms-title {
@@ -87,7 +87,7 @@ function toggleExpand() {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  color: #1a4d78;
+  color: var(--smk-accent-strong);
   flex: 1;
 }
 
@@ -102,8 +102,8 @@ function toggleExpand() {
   min-width: 22px;
   height: 22px;
   padding: 0 6px;
-  background-color: #1a4d78;
-  color: white;
+  background-color: var(--smk-accent-strong);
+  color: var(--smk-on-color);
   border-radius: 11px;
   font-size: 12px;
   font-weight: 600;
@@ -111,13 +111,13 @@ function toggleExpand() {
 
 .expand-icon {
   flex-shrink: 0;
-  color: #666;
+  color: var(--smk-muted);
   transition: transform 0.3s ease;
 }
 
 .visited-rooms-list {
-  background-color: white;
-  border-bottom: 1px solid #eee;
+  background-color: var(--smk-paper);
+  border-bottom: 1px solid var(--smk-line);
 }
 
 .rooms-ul {
@@ -132,12 +132,12 @@ function toggleExpand() {
   gap: 12px;
   padding: 10px 16px;
   font-size: 14px;
-  color: #333;
+  color: var(--smk-ink);
   transition: background-color 0.15s;
 }
 
 .room-item:hover {
-  background-color: #f8f9fa;
+  background-color: var(--smk-secondary-soft);
 }
 
 .room-number {
@@ -147,8 +147,8 @@ function toggleExpand() {
   min-width: 24px;
   height: 24px;
   padding: 0 6px;
-  background-color: #e9f7fe;
-  color: #1a4d78;
+  background-color: var(--smk-secondary-soft);
+  color: var(--smk-secondary-strong);
   border-radius: 12px;
   font-size: 12px;
   font-weight: 600;
@@ -172,20 +172,20 @@ function toggleExpand() {
 }
 
 .empty-icon {
-  color: #ccc;
+  color: var(--smk-accent);
   margin-bottom: 12px;
 }
 
 .empty-state p {
   margin: 0 0 4px 0;
   font-size: 15px;
-  color: #666;
+  color: var(--smk-muted);
   font-weight: 500;
 }
 
 .empty-hint {
   font-size: 13px;
-  color: #999;
+  color: var(--smk-muted);
 }
 
 /* Slide-down transition */

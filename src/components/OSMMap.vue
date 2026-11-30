@@ -61,66 +61,82 @@ Rendering: Uses Leaflet.js to render actual OSM way coordinates as polygons on t
       </div>
     </Transition>
 
-    <!-- Map Display (wrapper for FAB positioning) -->
-    <div class="map-wrapper">
-      <!-- Info FAB (bottom-left of map area) -->
-      <button
-        @click="toggleBuildingInfo"
-        class="fab-button fab-info"
-        :class="{ 'is-active': showBuildingInfo }"
-        :title="t('map.buildingInformation')"
-      >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"></circle>
-          <line x1="12" y1="16" x2="12" y2="12"></line>
-          <line x1="12" y1="8" x2="12.01" y2="8"></line>
-        </svg>
-      </button>
-
-      <!-- Scanner Toggle FAB (bottom-right of map area) -->
-      <button
-        @click="toggleScanner"
-        class="fab-button"
-        :class="{ 'is-active': drawerOpen }"
-        :title="t('map.scanQr')"
-      >
-        <svg v-if="!drawerOpen" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path :d="cameraIconPath"/>
-        </svg>
-        <svg v-else width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path :d="xIconPath"/>
-        </svg>
-      </button>
-
-      <!-- Building Info Popup -->
-      <Transition name="slide-up">
-        <div v-if="showBuildingInfo" class="building-info-popup">
-          <div class="info-popup-header">
-            <h3>{{ t('map.buildingInformation') }}</h3>
-            <button @click="showBuildingInfo = false" class="btn-close" :aria-label="t('map.closeInfo')">&times;</button>
-          </div>
-          <div class="info-popup-content">
-            <p><strong>{{ t('map.museum') }}:</strong> SMK - Statens Museum for Kunst</p>
-            <p><strong>{{ t('map.location') }}:</strong> {{ t('map.city') }}</p>
-            <p><strong>{{ t('map.dataSource') }}:</strong> {{ t('map.osmIndoor') }}</p>
-            <p><strong>{{ t('map.note') }}:</strong> {{ t('map.mapNote') }}</p>
-          </div>
-        </div>
-      </Transition>
-
-      <!-- Leaflet map container -->
-      <div id="osm-map" :class="{ 'map-display': true, 'disabled': isLoading }"></div>
-
-      <div v-if="pathfindingStep !== 'idle'" class="route-prompt" role="status" aria-live="polite">
-        <p>{{ pathfindingPrompt }}</p>
+    <!-- Map Display and floor selector share the framed map area -->
+    <div class="map-frame">
+      <div class="map-wrapper">
         <button
-          v-if="pathfindingStep === 'origin' || pathfindingStep === 'destination'"
-          type="button"
-          class="route-prompt-button"
-          @click="cancelPathfinding"
+          @click="toggleBuildingInfo"
+          class="fab-button fab-info"
+          :class="{ 'is-active': showBuildingInfo }"
+          :title="t('map.buildingInformation')"
         >
-          {{ t('map.cancel') }}
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
         </button>
+
+        <button
+          @click="toggleScanner"
+          class="fab-button"
+          :class="{ 'is-active': drawerOpen }"
+          :title="t('map.scanQr')"
+        >
+          <svg v-if="!drawerOpen" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path :d="cameraIconPath"/>
+          </svg>
+          <svg v-else width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path :d="xIconPath"/>
+          </svg>
+        </button>
+
+        <Transition name="slide-up">
+          <div v-if="showBuildingInfo" class="building-info-popup">
+            <div class="info-popup-header">
+              <h3>{{ t('map.buildingInformation') }}</h3>
+              <button @click="showBuildingInfo = false" class="btn-close" :aria-label="t('map.closeInfo')">&times;</button>
+            </div>
+            <div class="info-popup-content">
+              <p><strong>{{ t('map.museum') }}:</strong> SMK - Statens Museum for Kunst</p>
+              <p><strong>{{ t('map.location') }}:</strong> {{ t('map.city') }}</p>
+              <p><strong>{{ t('map.dataSource') }}:</strong> {{ t('map.osmIndoor') }}</p>
+              <p><strong>{{ t('map.note') }}:</strong> {{ t('map.mapNote') }}</p>
+            </div>
+          </div>
+        </Transition>
+
+        <div id="osm-map" :class="{ 'map-display': true, 'disabled': isLoading }"></div>
+
+        <div v-if="pathfindingStep !== 'idle'" class="route-prompt" role="status" aria-live="polite">
+          <p>{{ pathfindingPrompt }}</p>
+          <button
+            v-if="pathfindingStep === 'origin' || pathfindingStep === 'destination'"
+            type="button"
+            class="route-prompt-button"
+            @click="cancelPathfinding"
+          >
+            {{ t('map.cancel') }}
+          </button>
+        </div>
+
+        <Transition name="drawer">
+          <Teleport to="body">
+            <div v-if="drawerOpen" class="scanner-drawer-overlay" @click.self="closeDrawer">
+              <div class="drawer-backdrop"></div>
+              <aside class="drawer-panel-inner">
+                <header class="drawer-header">
+                  <h3>{{ t('map.qrScanner') }}</h3>
+                  <button type="button" @click.stop="closeDrawer" class="btn-close" :aria-label="t('map.closeScanner')">&times;</button>
+                </header>
+
+                <div class="drawer-body">
+                  <QRScanner />
+                </div>
+              </aside>
+            </div>
+          </Teleport>
+        </Transition>
       </div>
 
       <div class="level-buttons" role="group" :aria-label="t('map.selectFloor')" :aria-disabled="!isMapLoaded">
@@ -137,27 +153,6 @@ Rendering: Uses Leaflet.js to render actual OSM way coordinates as polygons on t
           {{ option.label }}
         </button>
       </div>
-
-      <!-- Scanner Drawer Overlay � single Transition handles enter/leave phases declaratively -->
-      <Transition name="drawer">
-        <Teleport to="body">
-          <div v-if="drawerOpen" class="scanner-drawer-overlay" @click.self="closeDrawer">
-            <div class="drawer-backdrop"></div>
-            <aside class="drawer-panel-inner">
-              <!-- Drawer header -->
-              <header class="drawer-header">
-                <h3>{{ t('map.qrScanner') }}</h3>
-                <button type="button" @click.stop="closeDrawer" class="btn-close" :aria-label="t('map.closeScanner')">&times;</button>
-              </header>
-
-              <!-- Drawer body (actual scanner) -->
-              <div class="drawer-body">
-                <QRScanner />
-              </div>
-            </aside>
-          </div>
-        </Teleport>
-      </Transition>
     </div>
 
     <!-- Error Message -->
@@ -367,24 +362,59 @@ function isPathfindingRoom(way) {
 
 function getWayStyle(way) {
   if (searchedRoom.value?.id === way.id) {
-    return { color: '#d39e00', fillColor: '#ffc107', fillOpacity: 0.65, weight: 4 }
+    return {
+      color: 'var(--smk-accent-strong)',
+      fillColor: 'var(--smk-accent)',
+      fillOpacity: 0.65,
+      weight: 4
+    }
   }
   if (selectedDestinationRoom.value?.id === way.id) {
-    return { color: '#c82333', fillColor: '#dc3545', fillOpacity: 0.55, weight: 4 }
+    return {
+      color: 'var(--smk-secondary-strong)',
+      fillColor: 'var(--smk-secondary)',
+      fillOpacity: 0.55,
+      weight: 4
+    }
   }
   if (selectedStartRoom.value?.id === way.id) {
-    return { color: '#218838', fillColor: '#28a745', fillOpacity: 0.55, weight: 4 }
+    return {
+      color: 'var(--smk-accent-strong)',
+      fillColor: 'var(--smk-accent)',
+      fillOpacity: 0.55,
+      weight: 4
+    }
   }
 
   switch (way.type) {
     case 'room':
-      return { color: '#3388ff', fillColor: '#3388ff', fillOpacity: 0.15, weight: 2 }
+      return {
+        color: 'var(--smk-accent)',
+        fillColor: 'var(--smk-accent)',
+        fillOpacity: 0.15,
+        weight: 2
+      }
     case 'corridor':
-      return { color: '#666666', fillColor: '#999999', fillOpacity: 0.1, weight: 1 }
+      return {
+        color: 'var(--smk-muted)',
+        fillColor: 'var(--smk-line)',
+        fillOpacity: 0.1,
+        weight: 1
+      }
     case 'door':
-      return { color: '#ff6600', fillColor: '#ff9933', fillOpacity: 0.5, weight: 2 }
+      return {
+        color: 'var(--smk-secondary-strong)',
+        fillColor: 'var(--smk-secondary)',
+        fillOpacity: 0.5,
+        weight: 2
+      }
     default:
-      return { color: '#888888', fillColor: '#aaaaaa', fillOpacity: 0.1, weight: 1 }
+      return {
+        color: 'var(--smk-muted)',
+        fillColor: 'var(--smk-line)',
+        fillOpacity: 0.1,
+        weight: 1
+      }
   }
 }
 
@@ -575,7 +605,8 @@ function renderPathfindingRoute() {
 
   visibleSegments.forEach(segment => {
     L.polyline(segment.coordinates, {
-      color: '#ffffff',
+      className: 'planned-route-outline',
+      color: 'var(--smk-paper)',
       weight: 9,
       opacity: 0.95,
       interactive: false
@@ -583,7 +614,7 @@ function renderPathfindingRoute() {
 
     L.polyline(segment.coordinates, {
       className: 'planned-route-line',
-      color: '#0759e8',
+      color: 'var(--smk-accent-strong)',
       weight: 5,
       opacity: 1,
       lineCap: 'round',
@@ -1115,23 +1146,16 @@ watch(locale, () => {
 
 
 .level-buttons {
-  position: absolute;
-  left: 12px;
-  right: 88px;
-  bottom: 14px;
-  z-index: 1000;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
-  padding: 6px;
-  border-radius: 6px;
-  background-color: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  margin-top: 10px;
 }
 
 .level-button {
   padding: 7px 10px;
-  border: 1px solid #1a4d78;
+  border: 0;
   border-radius: 4px;
   background-color: white;
   color: #1a4d78;
@@ -1247,7 +1271,7 @@ watch(locale, () => {
   width: 220px;
   max-width: 100%;
   padding: 8px;
-  border: 1px solid #ccc;
+  border: 0;
   border-radius: 4px;
   font-size: 14px;
 }
@@ -1261,9 +1285,9 @@ watch(locale, () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid;
+  border: 0;
   border-radius: 50%;
-  background-color: white;
+  background-color: var(--smk-paper);
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45);
 }
 
@@ -1271,14 +1295,6 @@ watch(locale, () => {
   display: block;
   width: 24px;
   height: 24px;
-}
-
-:deep(.indoor-facility-marker--steps) {
-  border-color: #6f42c1;
-}
-
-:deep(.indoor-facility-marker--elevator) {
-  border-color: #20a4a8;
 }
 
 .route-prompt {
@@ -1304,7 +1320,7 @@ watch(locale, () => {
 
 .route-prompt-button {
   padding: 5px 9px;
-  border: 1px solid #1a4d78;
+  border: 0;
   border-radius: 4px;
   background-color: white;
   color: #1a4d78;
@@ -1369,7 +1385,6 @@ watch(locale, () => {
   padding: 16px;
   background-color: #f9f9f9;
   border-radius: 0;
-  border-top: 1px solid #ddd;
 }
 
 .wayfinding-panel h3 {
@@ -1629,7 +1644,6 @@ watch(locale, () => {
   }
 
   .map-display {
-    border: 1px solid #ccc;
     border-radius: 8px;
     height: calc(80vh - 120px);
   }
@@ -1637,7 +1651,6 @@ watch(locale, () => {
   .wayfinding-panel {
     margin-top: 12px;
     border-radius: 8px;
-    border: 1px solid #ddd;
   }
 
   /* Desktop drawer: slide from right */
@@ -1716,7 +1729,8 @@ watch(locale, () => {
   .fab-button {
     width: 50px;
     height: 50px;
-    bottom: 12px;
+    top: 12px;
+    bottom: auto;
     right: 12px;
   }
 
@@ -1746,7 +1760,8 @@ watch(locale, () => {
   .fab-button {
     width: 50px;
     height: 50px;
-    bottom: 12px;
+    top: 12px;
+    bottom: auto;
     right: 12px;
   }
 
@@ -1765,11 +1780,17 @@ watch(locale, () => {
   color: var(--smk-ink);
 }
 
+.map-frame {
+  border: 8px solid var(--smk-accent);
+  border-radius: 0;
+  background: var(--smk-paper);
+}
+
 .map-controls {
   gap: 8px;
   margin-bottom: 12px;
   padding: 12px;
-  border: 1px solid var(--smk-line);
+  border: 0;
   border-radius: 0;
   background: var(--smk-surface);
 }
@@ -1778,30 +1799,31 @@ watch(locale, () => {
 .room-search-form .btn,
 .error-message .btn,
 .route-prompt-button {
-  border: 1px solid var(--smk-ink);
+  border: 0;
   border-radius: 0;
-  background: var(--smk-ink);
-  color: var(--smk-paper);
+  background: var(--smk-accent-strong);
+  color: var(--smk-on-color);
   font-weight: 600;
 }
 
 .map-controls .btn:hover:not(:disabled),
 .room-search-form .btn:hover:not(:disabled),
 .error-message .btn:hover:not(:disabled) {
-  background: #333;
+  background: var(--smk-accent-hover);
 }
 
 .map-controls .btn-secondary,
 .room-search-form .btn-secondary,
 .route-prompt-button {
-  background: var(--smk-paper);
-  color: var(--smk-ink);
+  background: var(--smk-secondary-soft);
+  color: var(--smk-secondary-strong);
 }
 
 .map-controls .btn-secondary:hover:not(:disabled),
 .room-search-form .btn-secondary:hover:not(:disabled),
 .route-prompt-button:hover {
-  background: #e8e8e5;
+  background: var(--smk-secondary-strong);
+  color: var(--smk-on-color);
 }
 
 .room-search-form {
@@ -1812,7 +1834,7 @@ watch(locale, () => {
   min-width: 0;
   min-height: 44px;
   padding: 9px 12px;
-  border: 1px solid #858581;
+  border: 0;
   border-radius: 0;
   background: var(--smk-paper);
   color: var(--smk-ink);
@@ -1822,13 +1844,12 @@ watch(locale, () => {
 .room-search-message {
   margin: 0 0 12px;
   padding: 10px 12px;
-  border-left: 3px solid var(--smk-ink);
   background: var(--smk-surface);
 }
 
 .map-wrapper {
   height: clamp(24rem, 58dvh, 44rem);
-  border: 1px solid var(--smk-line);
+  border: 0;
   border-radius: 0;
   background: var(--smk-surface);
 }
@@ -1839,21 +1860,30 @@ watch(locale, () => {
   border-radius: 0;
 }
 
+:deep(.leaflet-control-zoom a),
+:deep(.leaflet-control-attribution),
+:deep(.leaflet-popup-content-wrapper),
+:deep(.leaflet-popup-tip) {
+  background: var(--smk-paper);
+  color: var(--smk-ink);
+}
+
+:deep(.leaflet-control-zoom a:hover),
+:deep(.leaflet-control-attribution a) {
+  color: var(--smk-accent-strong);
+}
+
 .level-buttons {
-  right: 86px;
-  bottom: 14px;
   gap: 6px;
-  padding: 6px;
-  border: 1px solid var(--smk-line);
-  border-radius: 0;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--smk-paper);
 }
 
 .level-button {
   min-height: 40px;
   padding: 7px 11px;
-  border: 1px solid var(--smk-ink);
+  border: 0;
   border-radius: 0;
   background: var(--smk-paper);
   color: var(--smk-ink);
@@ -1862,27 +1892,30 @@ watch(locale, () => {
 
 .level-button:hover:not(:disabled),
 .level-button.is-selected {
-  background: var(--smk-ink);
-  color: var(--smk-paper);
+  background: var(--smk-accent-strong);
+  color: var(--smk-on-color);
 }
 
 .fab-button {
+  top: 16px;
+  right: 16px;
+  bottom: auto;
   width: 52px;
   height: 52px;
-  border: 1px solid var(--smk-paper);
+  border: 0;
   border-radius: 50%;
-  background: var(--smk-ink);
-  color: var(--smk-paper);
+  background: var(--smk-accent-strong);
+  color: var(--smk-on-color);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
 }
 
 .fab-button:hover {
-  background: #333;
+  background: var(--smk-accent);
 }
 
 .fab-button.is-active,
 .fab-button.is-active:hover {
-  background: #333;
+  background: var(--smk-secondary-strong);
 }
 
 .fab-button.fab-info {
@@ -1891,8 +1924,8 @@ watch(locale, () => {
 
 .route-prompt {
   max-width: calc(100% - 24px);
-  border: 1px solid var(--smk-line);
   border-radius: 0;
+  background: var(--smk-secondary-soft);
 }
 
 .route-prompt p {
@@ -1904,12 +1937,19 @@ watch(locale, () => {
   padding: 6px 10px;
 }
 
+:deep(.planned-route-outline) {
+  stroke: var(--smk-paper) !important;
+}
+
+:deep(.planned-route-line) {
+  stroke: var(--smk-accent-strong) !important;
+}
+
 .wayfinding-panel {
   margin-top: 12px;
   padding: 18px;
-  border: 1px solid var(--smk-line);
   border-radius: 0;
-  background: var(--smk-surface);
+  background: var(--smk-accent-soft);
 }
 
 .wayfinding-panel h3 {
@@ -1924,15 +1964,13 @@ watch(locale, () => {
 }
 
 .route-info {
-  border: 1px solid var(--smk-line);
   border-radius: 0;
-  background: var(--smk-paper);
+  background: var(--smk-secondary-soft);
 }
 
 .loading-overlay,
 .error-message,
 .building-info-popup {
-  border: 1px solid var(--smk-line);
   border-radius: 0;
   background: var(--smk-paper);
   color: var(--smk-ink);
@@ -1940,14 +1978,13 @@ watch(locale, () => {
 }
 
 .error-message p {
-  color: var(--smk-ink);
+  color: var(--smk-danger);
 }
 
 .drawer-header,
 .info-popup-header {
-  border-bottom: 1px solid var(--smk-line);
-  background: var(--smk-paper);
-  color: var(--smk-ink);
+  background: var(--smk-accent-strong);
+  color: var(--smk-on-color);
 }
 
 .drawer-header h3,
@@ -1957,7 +1994,7 @@ watch(locale, () => {
 
 .drawer-header .btn-close,
 .info-popup-header .btn-close {
-  color: var(--smk-ink);
+  color: var(--smk-on-color);
 }
 
 .drawer-body {

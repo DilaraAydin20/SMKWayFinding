@@ -71,6 +71,7 @@ function confirmLanguage() {
 
 .language-dialog h2 {
   font-size: clamp(1.6rem, 5vw, 2rem);
+  color: var(--smk-accent-strong);
 }
 
 .language-dialog p {
@@ -91,14 +92,14 @@ function confirmLanguage() {
 
 .language-confirm {
   min-height: 48px;
-  border: 1px solid var(--smk-ink);
+  border: 1px solid var(--smk-accent-strong);
   border-radius: 0;
-  background: var(--smk-ink);
-  color: var(--smk-paper);
+  background: var(--smk-accent-strong);
+  color: var(--smk-on-color);
   font-weight: 600;
 }
 
 .language-confirm:hover {
-  background: #333;
+  background: var(--smk-accent-hover);
 }
 </style>
