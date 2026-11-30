@@ -1,27 +1,22 @@
 {
-  "name": "museum-wayfinding-app",
-  "type": "module",
+  "name": "smk-wayfinding",
   "version": "0.0.0",
   "private": true,
+  "description": "Museum Wayfinding App for SMK (Statens Museum for Kunst)",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
   "scripts": {
-    "dev": "concurrently -k -n frontend,backend \"npm:dev:frontend\" \"npm:dev:backend\"",
-    "dev:frontend": "vite",
-    "dev:backend": "node --env-file=.env.local backend/server.js",
-    "build": "vite build",
-    "preview": "vite preview",
-    "start": "node backend/server.js"
-  },
-  "dependencies": {
-    "@elevenlabs/elevenlabs-js": "^2.77.0",
-    "express": "^5.3.0",
-    "jsqr": "^1.4.0",
-    "leaflet": "^1.9.4",
-    "pinia": "^2.3.1",
-    "vue": "^3.4.0",
-    "vue-i18n": "^11.4.24",
-    "vue-router": "^4.6.5"
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:backend": "cd backend && npm run dev",
+    "dev": "concurrently --kill-others --names frontend,backend \"npm run dev:frontend\" \"npm run dev:backend\"",
+    "build": "cd frontend && npm run build",
+    "start": "cd backend && npm start",
+    "sync": "cd backend && npm run sync",
+    "db:migrate": "cd backend && npm run db:migrate"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^5.0.0"
+    "concurrently": "^10.0.7"
   }
 }
