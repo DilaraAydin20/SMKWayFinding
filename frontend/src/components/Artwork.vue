@@ -170,8 +170,8 @@ export default {
           loading="lazy"
         @error="handleImageError"
         />
+      </button>
       <div class="cardContent">
-        </button>
       <h3 class="cardTitle">{{ artworkTitle(artwork) }}</h3>
         <p class="cardAuthor">{{ artworkArtist(artwork) }}</p>
         <p v-if="artwork.room_name" class="cardRoom">

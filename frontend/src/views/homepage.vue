@@ -1,11 +1,8 @@
-<script>
+<script setup>
+import { onBeforeUnmount, onMounted } from 'vue'
 import OSMMap from '../components/OSMMap.vue'
 import VisitInformation from '../components/VisitInformation.vue'
 
-export default {
-  name: 'Homepage',
-  components: { OSMMap, VisitInformation }
-}
 const homepageBackgroundImages = Object.values(import.meta.glob(
   '../images/homepageBackgrounds/*.{jpg,jpeg,png,webp,avif}',
   { eager: true, query: '?url', import: 'default' }

@@ -1,41 +1,10 @@
-<script>
+<script setup>
 import { computed, onBeforeUnmount, onMounted, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { languageOptions, setLanguage } from '../i18n/index.js'
 import { useAuthStore } from '../stores/auth.js'
-
-export default {
-  name: 'Header',
-  data() {
-    return { selectedLanguage: this.$i18n.locale }
-  },
-  computed: {
-    t() {
-      return (key) => this.$t(key)
-    },
-    auth() {
-      return useAuthStore()
-    },
-    languageOptions() {
-      return languageOptions
-    }
-  },
-  watch: {
-    '$i18n.locale'(value) {
-      this.selectedLanguage = value
-    }
-  },
-  methods: {
-    updateLanguage(event) {
-      setLanguage(event.target.value)
-    },
-    handleLogout() {
-      this.auth.logout()
-      this.$router.push('/login')
-    }
-  }
-}
-import{
+import {
   colorStyleOptions,
   getInitialColorStyle,
   getInitialTheme,
@@ -46,6 +15,8 @@ import logoBlack from '../assets/brand/SMK logo black.png'
 import logoWhite from '../assets/brand/SMK logo white.png'
 
 const { locale, t } = useI18n()
+const router = useRouter()
+const auth = useAuthStore()
 const theme = ref(getInitialTheme())
 const colorStyle = ref(getInitialColorStyle())
 const menuOpen = ref(false)
@@ -59,6 +30,11 @@ const selectedColorStyleLabel = computed(() => {
 
 function updateLanguage(event) {
   setLanguage(event.target.value)
+}
+
+function handleLogout() {
+  auth.logout()
+  router.push('/login')
 }
 
 function toggleTheme() {
@@ -183,7 +159,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closePaletteOn
           </div>
           <div class="header-actions">
       <label class="language-switcher">
-                <select :value="selectedLanguage" @change="updateLanguage" :aria-label="t('app.language')">
+                <select :value="locale" @change="updateLanguage" :aria-label="t('app.language')">
                 <option v-for="language in languageOptions" :key="language.code" :value="language.code">
                   {{ language.name }}
                 </option>
