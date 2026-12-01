@@ -1,13 +1,13 @@
 import express from 'express'
 import { ElevenLabsClient } from '@elevenlabs/elevenlabs-js'
 import { Readable } from 'node:stream'
-import { pipeline } from 'node:stream/promises'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Op } from 'sequelize'
 import sequelize, { ensureDatabase } from './config/db.js'
 import Artwork from './models/Artwork.js'
+import ArtworkAudio from './models/ArtworkAudio.js'
 import Room from './models/Room.js'
 import ArtworkRoomMapping from './models/ArtworkRoomMapping.js'
 import UserVisit from './models/UserVisit.js'
@@ -35,6 +35,8 @@ Artwork.hasMany(ArtworkRoomMapping, { as: 'mappings', foreignKey: 'artwork_smk_i
 ArtworkRoomMapping.belongsTo(Artwork, { as: 'artwork', foreignKey: 'artwork_smk_id' })
 Room.hasMany(ArtworkRoomMapping, { as: 'artworkMappings', foreignKey: 'room_id' })
 ArtworkRoomMapping.belongsTo(Room, { as: 'room', foreignKey: 'room_id' })
+UserVisit.belongsTo(User, { as: 'user', foreignKey: 'user_id' })
+UserVisit.belongsTo(Artwork, { as: 'artwork', foreignKey: 'artwork_smk_id' })
 
 // --- Middleware ---
 app.use(express.json({ limit: '25kb' }))
@@ -132,24 +134,80 @@ app.post('/api/tts', async (req, res) => {
     return res.status(400).json({ error: 'Choose a supported description language.' })
   }
 
-  if (!elevenLabs) {
-    return res.status(503).json({ error: 'Speech is not configured. Set ELEVENLABS_API_KEY on the server.' })
-  }
+  const normalizedText = text.trim()
+  const modelId = 'eleven_v4'
+  const outputFormat = 'mp3_44100_128'
+
+  const cacheKey = createHash('sha256')
+    .update(JSON.stringify([
+      normalizedText,
+      language,
+      voiceId,
+      modelId,
+      outputFormat
+    ]))
+    .digest('hex')
 
   try {
+    // Check if audio already exists in the database
+    const cachedAudio = await ArtworkAudio.findByPk(cacheKey)
+
+    if (cachedAudio) {
+      console.log('Playing audio from database')
+
+      res.set({
+        'Content-Type': 'audio/mpeg',
+        'Cache-Control': 'no-store'
+      })
+
+      return res.send(cachedAudio.audio_data)
+    }
+
+    if (!elevenLabs) {
+      return res.status(503).json({
+        error: 'Speech is not configured on the server.'
+      })
+    }
+
+    // Generate audio using ElevenLabs
     const audio = await elevenLabs.textToSpeech.convert(voiceId, {
-      text: text.trim(),
-      modelId: 'eleven_v4',
+      text: normalizedText,
+      modelId,
       languageCode: language,
-      outputFormat: 'mp3_44100_128'
+      outputFormat
     })
 
-    res.set({ 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' })
-    await pipeline(Readable.fromWeb(audio), res)
+    // Convert audio stream to Buffer
+    const chunks = []
+
+    for await (const chunk of Readable.fromWeb(audio)) {
+      chunks.push(Buffer.from(chunk))
+    }
+
+    const audioBuffer = Buffer.concat(chunks)
+
+    // Save audio in the database
+    await ArtworkAudio.upsert({
+      cache_key: cacheKey,
+      language: language,
+      audio_data: audioBuffer
+    })
+
+    console.log('Audio generated and saved to database')
+
+    res.set({
+      'Content-Type': 'audio/mpeg',
+      'Cache-Control': 'no-store'
+    })
+
+    return res.send(audioBuffer)
+
   } catch (error) {
-    console.error('ElevenLabs speech generation failed:', error instanceof Error ? error.message : error)
-    if (!res.headersSent) res.status(502).json({ error: 'Speech generation failed. Please try again.' })
-    else res.destroy()
+    console.error('Speech request failed:', error.message)
+
+    return res.status(502).json({
+      error: 'Speech generation failed. Please try again.'
+    })
   }
 })
 
@@ -184,21 +242,30 @@ const frontendBuildPath = path.join(__dirname, '..', 'frontend', 'dist')
 
 app.use(express.static(frontendBuildPath))
 
+// Let Vue Router handle deep links like /artworks on refresh
+app.get('/{*splat}', (req, res) => {
+  res.sendFile(path.join(frontendBuildPath, 'index.html'))
+})
+
 // --- Start server ---
 async function startServer() {
   try {
-    await ensureDatabase()
+    if (process.env.DB_SYNC === 'true') {
+      await ensureDatabase()
+    }
     await sequelize.authenticate()
     console.log('MySQL connected successfully.')
 
-    // Sync models (create tables if they don't exist)
-    await sequelize.sync({ alter: true })
-    console.log('Database models synchronized.')
+    if (process.env.DB_SYNC === 'true') {
+      // Sync models (create tables if they don't exist)
+      await sequelize.sync({ alter: true })
+      console.log('Database models synchronized.')
+    }
 
     app.listen(port, () => {
       console.log(`SMK Wayfinding server listening on port ${port}`)
       if (!apiKey) console.error('ELEVENLABS_API_KEY is not set; artwork speech requests will be unavailable.')
-      checkAndSync()
+      if (process.env.AUTO_SYNC !== 'false') checkAndSync()
     })
   } catch (err) {
     console.error('Failed to start server:', err.message)

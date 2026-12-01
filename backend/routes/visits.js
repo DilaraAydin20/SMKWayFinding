@@ -18,6 +18,7 @@ router.get('/me', authenticate, async (req, res) => {
     const seen = new Set()
 
     for (const visit of visits) {
+      if (!visit.room_osm_id && !visit.room_name) continue
       const key = visit.room_osm_id || visit.room_name
       if (key && !seen.has(key)) {
         seen.add(key)
@@ -44,21 +45,45 @@ router.get('/me', authenticate, async (req, res) => {
 
 router.post('/', authenticate, async (req, res) => {
   try {
-    const { room_osm_id, room_name, artwork_smk_id } = req.body ?? {}
-    if (!room_osm_id && !room_name && !artwork_smk_id) {
+    const body = req.body ?? {}
+    if (typeof body !== 'object' || Array.isArray(body)) {
+      return res.status(400).json({ error: 'Invalid visit state.' })
+    }
+
+    const { room_osm_id, room_name, artwork_smk_id } = body
+    if (
+      [room_osm_id, room_name, artwork_smk_id]
+        .some(value => value !== undefined && typeof value !== 'string')
+    ) {
+      return res.status(400).json({ error: 'Invalid visit state.' })
+    }
+
+    const visitState = {
+      room_osm_id: room_osm_id?.trim() || null,
+      room_name: room_name?.trim() || null,
+      artwork_smk_id: artwork_smk_id?.trim() || null
+    }
+
+    if (
+      (visitState.room_osm_id?.length || 0) > 100 ||
+      (visitState.room_name?.length || 0) > 200 ||
+      (visitState.artwork_smk_id?.length || 0) > 255
+    ) {
+      return res.status(400).json({ error: 'Visit state values are too long.' })
+    }
+
+    if (!visitState.room_osm_id && !visitState.room_name && !visitState.artwork_smk_id) {
       return res.status(400).json({ error: 'Provide a room or artwork.' })
     }
 
-    if (artwork_smk_id) {
-      const artwork = await Artwork.findByPk(artwork_smk_id)
+    if (visitState.artwork_smk_id) {
+      const artwork = await Artwork.findByPk(visitState.artwork_smk_id)
       if (!artwork) return res.status(404).json({ error: 'Artwork not found.' })
     }
 
     await UserVisit.create({
       user_id: req.user.id,
-      room_osm_id: typeof room_osm_id === 'string' ? room_osm_id.trim() || null : null,
-      room_name: typeof room_name === 'string' ? room_name.trim() || null : null,
-      artwork_smk_id: typeof artwork_smk_id === 'string' ? artwork_smk_id.trim() || null : null
+      ...visitState
     })
 
     res.status(201).json({ message: 'Visit state saved.' })

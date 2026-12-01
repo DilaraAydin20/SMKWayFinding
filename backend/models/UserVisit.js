@@ -7,10 +7,6 @@ const UserVisit = sequelize.define('UserVisit', {
     primaryKey: true,
     autoIncrement: true
   },
-  room_name: {
-    type: DataTypes.STRING(200),
-    allowNull: true
-  },
   user_id: {
     type: DataTypes.INTEGER,
     allowNull: false,
@@ -21,6 +17,10 @@ const UserVisit = sequelize.define('UserVisit', {
     type: DataTypes.STRING(100),
     allowNull: true,
     field: 'room_osm_id'
+  },
+  room_name: {
+    type: DataTypes.STRING(200),
+    allowNull: true
   },
   artwork_smk_id: {
     type: DataTypes.STRING(255),
