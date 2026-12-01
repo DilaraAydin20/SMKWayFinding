@@ -189,19 +189,25 @@ export default {
     this.store.setDestinationArtwork(artworkId)
 
     try {
-      const roomName = await getArtworkRoom(artworkId)
+      const artworkRoom = await getArtworkRoom(artworkId)
+      const roomName = artworkRoom?.name || artworkRoom?.smk_room_name
 
       const roomNumber = roomName
         ?.replace(/^Sal\s+/i, '')
         .trim()
         .toUpperCase()
 
-      const matchedRoom = this.store.rooms.find(room =>
-        roomNumber && (
-          room.ref?.toUpperCase() === roomNumber ||
-          room.name?.toUpperCase() === roomNumber
+      const matchedRoom =
+        this.store.rooms.find(room =>
+          artworkRoom?.osm_way_id &&
+          String(room.osm_way_id) === String(artworkRoom.osm_way_id)
+        ) ||
+        this.store.rooms.find(room =>
+          roomNumber && (
+            room.ref?.toUpperCase() === roomNumber ||
+            room.name?.toUpperCase() === roomNumber
+          )
         )
-      )
 
       if (matchedRoom) {
         this.store.setCurrentLocation(matchedRoom.id)

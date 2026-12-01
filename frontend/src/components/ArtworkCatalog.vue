@@ -59,6 +59,9 @@ export default {
 
         // Set as destination via store
         this.store.selectedArtworkId = detail.smk_id || artwork.smk_id
+        this.store.persistVisitState({
+          artwork_smk_id: detail.smk_id || artwork.smk_id
+        })
         this.selectedArtwork = detail || artwork
 
         // Emit event for audio guide

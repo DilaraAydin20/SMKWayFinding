@@ -31,6 +31,40 @@ export const useMuseumwayfinding = defineStore('museumwayfinding', {
   }),
 
   actions: {
+    async hydratePersistedVisitState() {
+      const token = localStorage.getItem('smk-auth-token')
+      if (!token) return
+      try {
+        const response = await fetch('/api/visits/me', {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+        if (!response.ok) return
+        const state = await response.json()
+        if (state.currentRoom) {
+          this.currentLocation = state.currentRoom.room_osm_id
+          this.visitedRooms = state.visitedRooms.map(room => room.room_osm_id || room.room_name)
+        }
+        if (state.selectedArtworkId) this.selectedArtworkId = state.selectedArtworkId
+      } catch (error) {
+        console.error('Could not restore visit state:', error)
+      }
+    },
+    async persistVisitState(payload) {
+      const token = localStorage.getItem('smk-auth-token')
+      if (!token) return
+      try {
+        await fetch('/api/visits', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        })
+      } catch (error) {
+        console.error('Could not persist visit state:', error)
+      }
+    },
     // Set the current location from a scanned QR code
     setCurrentLocation(roomId) {
       this.currentLocation = roomId;
@@ -48,6 +82,11 @@ export const useMuseumwayfinding = defineStore('museumwayfinding', {
       } else {
         this.isInRoom = false;
       }
+      const roomDetails = this.rooms.find(item => String(item.id) === String(roomId))
+      this.persistVisitState({
+        room_osm_id: String(roomId),
+        room_name: roomDetails?.name || null
+      })
     },
 
     // Set the destination artwork from a QR code scan
@@ -58,6 +97,7 @@ export const useMuseumwayfinding = defineStore('museumwayfinding', {
         // Calculate route to that artwork's room
         this.calculateRouteToRoom(artwork.roomId);
       }
+      this.persistVisitState({ artwork_smk_id: String(artworkId) })
     },
 
     // Search artworks from backend API

@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import SyncLog from '../models/SyncLog.js'
 import Artwork from '../models/Artwork.js'
+import { Op } from 'sequelize'
 
 const router = Router()
 
@@ -31,7 +32,10 @@ router.post('/sync', async (req, res) => {
 // GET /api/admin/sync/status — last sync status
 router.get('/sync/status', async (req, res) => {
   try {
-    const log = await SyncLog.findOne({ order: [['id', 'DESC']] })
+    const log = await SyncLog.findOne({
+      where: { status: { [Op.notIn]: ['image_success', 'image_partial_error', 'image_error'] } },
+      order: [['id', 'DESC']]
+    })
     if (!log) return res.json({ message: 'No sync history found' })
     res.json(log.get({ plain: true }))
   } catch (err) {
