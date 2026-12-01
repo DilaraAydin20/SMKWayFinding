@@ -75,7 +75,7 @@ export default {
   gap: 8px;
   padding: 12px 16px;
   background-color: var(--smk-surface);
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--smk-line);
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -84,7 +84,7 @@ export default {
 }
 
 .visited-rooms-header:hover {
-  background-color: #f0f0f0;
+  background-color: var(--smk-accent-soft);
 }
 
 .visited-rooms-title {
@@ -94,7 +94,7 @@ export default {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  color: var(--smk-ink);
+  color: var(--smk-accent-strong);
   flex: 1;
 }
 
@@ -109,22 +109,22 @@ export default {
   min-width: 22px;
   height: 22px;
   padding: 0 6px;
-  background-color: var(--smk-ink);
-  color: var(--smk-paper);
-  border-radius: 0;
+  background-color: var(--smk-accent-strong);
+  color: var(--smk-on-color);
+  border-radius: 11px;
   font-size: 12px;
   font-weight: 600;
 }
 
 .expand-icon {
   flex-shrink: 0;
-  color: #666;
+  color: var(--smk-muted);
   transition: transform 0.3s ease;
 }
 
 .visited-rooms-list {
   background-color: var(--smk-paper);
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--smk-line);
 }
 
 .rooms-ul {
@@ -139,12 +139,12 @@ export default {
   gap: 12px;
   padding: 10px 16px;
   font-size: 14px;
-  color: #333;
+  color: var(--smk-ink);
   transition: background-color 0.15s;
 }
 
 .room-item:hover {
-  background-color: var(--smk-surface);
+  background-color: var(--smk-secondary-soft);
 }
 
 .room-number {
@@ -154,9 +154,9 @@ export default {
   min-width: 24px;
   height: 24px;
   padding: 0 6px;
-  background-color: var(--smk-surface);
-  color: var(--smk-ink);
-  border-radius: 0;
+  background-color: var(--smk-secondary-soft);
+  color: var(--smk-secondary-strong);
+  border-radius: 12px;
   font-size: 12px;
   font-weight: 600;
   flex-shrink: 0;
@@ -179,7 +179,7 @@ export default {
 }
 
 .empty-icon {
-  color: var(--smk-line);
+  color: var(--smk-accent);
   margin-bottom: 12px;
 }
 
@@ -192,7 +192,7 @@ export default {
 
 .empty-hint {
   font-size: 13px;
-  color: var(--smk-line);
+  color: var(--smk-muted);
 }
 
 /* Slide-down transition */

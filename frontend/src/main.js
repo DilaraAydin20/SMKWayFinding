@@ -12,6 +12,10 @@ import './styles/mobile.css'
 import App from './App.vue'
 import { i18n } from './i18n/index.js'
 import router from './router/index.js'
+import { getInitialColorStyle, getInitialTheme } from './theme.js'
+
+document.documentElement.dataset.theme = getInitialTheme()
+document.documentElement.dataset.palette = getInitialColorStyle()
 
 // Create Vue app with Pinia
 const app = createApp(App)

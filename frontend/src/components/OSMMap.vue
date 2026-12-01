@@ -11,76 +11,77 @@ Rendering: Uses Leaflet.js to render actual OSM way coordinates as polygons on t
 -->
 <template>
   <div class="osm-map-container">
-    <!-- Map Controls -->
-    <div class="map-controls">
-      <button @click="resetView" :disabled="!isMapLoaded" class="btn" :aria-label="$t('map.resetView')">{{ $t('map.resetView') }}</button>
-      <button
-        @click="startPathfinding"
-        :disabled="!isMapLoaded || pathfindingStep === 'origin' || pathfindingStep === 'destination'"
-        class="btn"
-      >
-        {{ pathfindingStep === 'complete' ? $t('map.planAnotherRoute') : $t('map.planRoute') }}
-      </button>
-      <button
-        v-if="selectedStartRoom || selectedDestinationRoom"
-        @click="cancelPathfinding"
-        class="btn btn-secondary"
-      >
-        {{ $t('map.resetRoute') }}
-      </button>
-      <form class="room-search-form" role="search" @submit.prevent="searchRoom">
-        <input
-          v-model="roomSearchQuery"
-          class="room-search-input"
-          type="search"
-          :aria-label="$t('map.roomSearchLabel')"
-          :placeholder="$t('map.roomSearchPlaceholder')"
-          :disabled="!isMapLoaded"
-        />
-        <button type="submit" class="btn btn-primary" :disabled="!isMapLoaded">
-          {{ $t('map.search') }}
+    <div class="map-frame">
+      <!-- Map Controls -->
+      <div class="map-controls">
+        <button @click="resetView" :disabled="!isMapLoaded" class="btn" :aria-label="$t('map.resetView')">{{ $t('map.resetView') }}</button>
+        <button
+          @click="startPathfinding"
+          :disabled="!isMapLoaded || pathfindingStep === 'origin' || pathfindingStep === 'destination'"
+          class="btn"
+        >
+          {{ pathfindingStep === 'complete' ? $t('map.planAnotherRoute') : $t('map.planRoute') }}
         </button>
         <button
-          v-if="searchedRoom"
-          type="button"
+          v-if="selectedStartRoom || selectedDestinationRoom"
+          @click="cancelPathfinding"
           class="btn btn-secondary"
-          @click="clearRoomHighlight"
         >
-          {{ $t('map.clearHighlight') }}
+          {{ $t('map.resetRoute') }}
         </button>
-      </form>
-    </div>
-    <p v-if="roomSearchMessage" class="room-search-message" role="status">
-      {{ roomSearchMessage }}
-    </p>
-
-    <!-- Loading State Overlay -->
-    <Transition name="fade">
-      <div v-if="isLoading && !errorMessage" class="loading-overlay">
-        <p>{{ $t('map.loading') }}</p>
+        <form class="room-search-form" role="search" @submit.prevent="searchRoom">
+          <input
+            v-model="roomSearchQuery"
+            class="room-search-input"
+            type="search"
+            :aria-label="$t('map.roomSearchLabel')"
+            :placeholder="$t('map.roomSearchPlaceholder')"
+            :disabled="!isMapLoaded"
+          />
+          <button type="submit" class="btn btn-primary" :disabled="!isMapLoaded">
+            {{ $t('map.search') }}
+          </button>
+          <button
+            v-if="searchedRoom"
+            type="button"
+            class="btn btn-secondary"
+            @click="clearRoomHighlight"
+          >
+            {{ $t('map.clearHighlight') }}
+          </button>
+        </form>
       </div>
-    </Transition>
+      <p v-if="roomSearchMessage" class="room-search-message" role="status">
+        {{ roomSearchMessage }}
+      </p>
 
-    <!-- Map Display (wrapper for FAB positioning) -->
-    <div class="map-wrapper">
-      <!-- Building Info Popup -->
-      <Transition name="slide-up">
-        <div v-if="showBuildingInfo" class="building-info-popup">
-          <div class="info-popup-header">
-            <h3>{{ $t('map.buildingInformation') }}</h3>
-            <button @click="showBuildingInfo = false" class="btn-close" :aria-label="$t('map.closeInfo')">&times;</button>
-          </div>
-          <div class="info-popup-content">
-            <p><strong>{{ $t('map.museum') }}:</strong> SMK - Statens Museum for Kunst</p>
-            <p><strong>{{ $t('map.location') }}:</strong> {{ $t('map.city') }}</p>
-            <p><strong>{{ $t('map.dataSource') }}:</strong> {{ $t('map.osmIndoor') }}</p>
-            <p><strong>{{ $t('map.note') }}:</strong> {{ $t('map.mapNote') }}</p>
-          </div>
+      <!-- Loading State Overlay -->
+      <Transition name="fade">
+        <div v-if="isLoading && !errorMessage" class="loading-overlay">
+          <p>{{ $t('map.loading') }}</p>
         </div>
       </Transition>
 
-      <!-- Leaflet map container -->
-      <div id="osm-map" :class="{ 'map-display': true, 'disabled': isLoading }"></div>
+      <!-- Map Display (wrapper for FAB positioning) -->
+      <div class="map-wrapper">
+        <!-- Building Info Popup -->
+        <Transition name="slide-up">
+          <div v-if="showBuildingInfo" class="building-info-popup">
+            <div class="info-popup-header">
+              <h3>{{ $t('map.buildingInformation') }}</h3>
+              <button @click="showBuildingInfo = false" class="btn-close" :aria-label="$t('map.closeInfo')">&times;</button>
+            </div>
+            <div class="info-popup-content">
+              <p><strong>{{ $t('map.museum') }}:</strong> SMK - Statens Museum for Kunst</p>
+              <p><strong>{{ $t('map.location') }}:</strong> {{ $t('map.city') }}</p>
+              <p><strong>{{ $t('map.dataSource') }}:</strong> {{ $t('map.osmIndoor') }}</p>
+              <p><strong>{{ $t('map.note') }}:</strong> {{ $t('map.mapNote') }}</p>
+            </div>
+          </div>
+        </Transition>
+
+        <!-- Leaflet map container -->
+        <div id="osm-map" :class="{ 'map-display': true, 'disabled': isLoading }"></div>
 
   <div v-if="showStartOptions" class="route-prompt">
   <div class="start-options">
@@ -100,85 +101,86 @@ Rendering: Uses Leaflet.js to render actual OSM way coordinates as polygons on t
   </div>
 </div>
 
-      <div v-if="pathfindingStep !== 'idle'" class="route-prompt" role="status" aria-live="polite">
-        <p>{{ pathfindingPrompt }}</p>
-        <button
-          v-if="pathfindingStep === 'origin' || pathfindingStep === 'destination'"
-          type="button"
-          class="route-prompt-button"
-          @click="cancelPathfinding"
-        >
-          {{ $t('map.cancel') }}
-        </button>
+        <div v-if="pathfindingStep !== 'idle'" class="route-prompt" role="status" aria-live="polite">
+          <p>{{ pathfindingPrompt }}</p>
+          <button
+            v-if="pathfindingStep === 'origin' || pathfindingStep === 'destination'"
+            type="button"
+            class="route-prompt-button"
+            @click="cancelPathfinding"
+          >
+            {{ $t('map.cancel') }}
+          </button>
+        </div>
+
+        <!-- Floor Picker: compact horizontal strip on the left -->
+        <div class="level-buttons" role="group" :aria-label="$t('map.selectFloor')" :aria-disabled="!isMapLoaded">
+          <span class="level-label">{{ $t('app.map') }}</span>
+          <button
+            v-for="option in levelOptions"
+            :key="option.value"
+            type="button"
+            class="level-button"
+            :class="{ 'is-selected': currentLevel === option.value }"
+            :aria-pressed="currentLevel === option.value"
+            :disabled="!isMapLoaded"
+            @click="selectLevel(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        </div>
+
+        <!-- FAB buttons: horizontal group on the right -->
+        <div class="fab-stack">
+          <button
+            @click="toggleBuildingInfo"
+            class="fab-button fab-info"
+            :class="{ 'is-active': showBuildingInfo }"
+            :title="$t('map.buildingInformation')"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+          </button>
+
+          <button
+            @click="toggleScanner"
+            class="fab-button fab-scanner"
+            :class="{ 'is-active': drawerOpen }"
+            :title="$t('map.scanQr')"
+          >
+            <svg v-if="!drawerOpen" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path :d="cameraIconPath"/>
+            </svg>
+            <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path :d="xIconPath"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Scanner Drawer Overlay � single Transition handles enter/leave phases declaratively -->
+        <Transition name="drawer">
+          <Teleport to="body">
+            <div v-if="drawerOpen" class="scanner-drawer-overlay" @click.self="closeDrawer">
+              <div class="drawer-backdrop"></div>
+              <aside class="drawer-panel-inner">
+                <!-- Drawer header -->
+                <header class="drawer-header">
+                  <h3>{{ $t('map.qrScanner') }}</h3>
+                  <button type="button" @click.stop="closeDrawer" class="btn-close" :aria-label="$t('map.closeScanner')">&times;</button>
+                </header>
+
+                <!-- Drawer body (actual scanner) -->
+                <div class="drawer-body">
+                  <QRScanner />
+                </div>
+              </aside>
+            </div>
+          </Teleport>
+        </Transition>
       </div>
-
-      <!-- Floor Picker: compact vertical strip on the left -->
-      <div class="level-buttons" role="group" :aria-label="$t('map.selectFloor')" :aria-disabled="!isMapLoaded">
-        <span class="level-label">{{ $t('app.map') }}</span>
-        <button
-          v-for="option in levelOptions"
-          :key="option.value"
-          type="button"
-          class="level-button"
-          :class="{ 'is-selected': currentLevel === option.value }"
-          :aria-pressed="currentLevel === option.value"
-          :disabled="!isMapLoaded"
-          @click="selectLevel(option.value)"
-        >
-          {{ option.label }}
-        </button>
-      </div>
-
-      <!-- FAB buttons: stacked on the right -->
-      <div class="fab-stack">
-        <button
-          @click="toggleBuildingInfo"
-          class="fab-button fab-info"
-          :class="{ 'is-active': showBuildingInfo }"
-          :title="$t('map.buildingInformation')"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="16" x2="12" y2="12"></line>
-            <line x1="12" y1="8" x2="12.01" y2="8"></line>
-          </svg>
-        </button>
-
-        <button
-          @click="toggleScanner"
-          class="fab-button fab-scanner"
-          :class="{ 'is-active': drawerOpen }"
-          :title="$t('map.scanQr')"
-        >
-          <svg v-if="!drawerOpen" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path :d="cameraIconPath"/>
-          </svg>
-          <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path :d="xIconPath"/>
-          </svg>
-        </button>
-      </div>
-
-      <!-- Scanner Drawer Overlay � single Transition handles enter/leave phases declaratively -->
-      <Transition name="drawer">
-        <Teleport to="body">
-          <div v-if="drawerOpen" class="scanner-drawer-overlay" @click.self="closeDrawer">
-            <div class="drawer-backdrop"></div>
-            <aside class="drawer-panel-inner">
-              <!-- Drawer header -->
-              <header class="drawer-header">
-                <h3>{{ $t('map.qrScanner') }}</h3>
-                <button type="button" @click.stop="closeDrawer" class="btn-close" :aria-label="$t('map.closeScanner')">&times;</button>
-              </header>
-
-              <!-- Drawer body (actual scanner) -->
-              <div class="drawer-body">
-                <QRScanner />
-              </div>
-            </aside>
-          </div>
-        </Teleport>
-      </Transition>
     </div>
 
     <!-- Error Message -->
@@ -358,6 +360,8 @@ export default {
     startPathfinding() {
       this.selectedStartRoom = null
       this.selectedDestinationRoom = null
+      this.searchedRoom = null
+      this.roomSearchMessage = ''
 
       this.clearPathfindingRoute()
       this.refreshPathfindingStyles()
@@ -436,19 +440,20 @@ export default {
           weight: 4
         }
       }
-      if (this.searchedRoom?.id === way.id) {
-        return { color: 'var(--smk-ink)', fillColor: 'var(--smk-ink)', fillOpacity: 0.4, weight: 4 }
-      }
       if (this.selectedDestinationRoom?.id === way.id) {
-        return { color: 'var(--smk-ink)', fillColor: 'var(--smk-ink)', fillOpacity: 0.55, weight: 4 }
+        return { color: 'var(--smk-accent-strong)', fillColor: 'var(--smk-accent)', fillOpacity: 0.85, weight: 5 }
       }
       if (this.selectedStartRoom?.id === way.id) {
-        return { color: 'var(--smk-ink)', fillColor: 'var(--smk-ink)', fillOpacity: 0.35, weight: 4 }
+        return { color: 'var(--smk-secondary-strong)', fillColor: 'var(--smk-secondary)', fillOpacity: 0.8, weight: 5 }
+      }
+      if (this.searchedRoom?.id === way.id) {
+        return { color: 'var(--smk-accent-strong)', fillColor: 'var(--smk-accent-strong)', fillOpacity: 0.55, weight: 4 }
       }
 
       switch (way.type) {
         case 'room':
-          return { color: 'var(--smk-ink)', fillColor: 'var(--smk-ink)', fillOpacity: 0.12, weight: 2 }
+        case 'area':
+          return { color: '#666666', fillColor: '#808080', fillOpacity: 0.3, weight: 2 }
         case 'corridor':
           return { color: 'var(--smk-muted)', fillColor: 'var(--smk-surface)', fillOpacity: 0.15, weight: 1 }
         case 'door':
@@ -642,16 +647,16 @@ export default {
 
       visibleSegments.forEach(segment => {
         L.polyline(segment.coordinates, {
-          color: '#ffffff',
-          weight: 9,
+          color: 'var(--smk-paper)',
+          weight: 12,
           opacity: 0.95,
           interactive: false
         }).addTo(this.pathfindingRouteLayer)
 
         L.polyline(segment.coordinates, {
           className: 'planned-route-line',
-          color: '#111',
-          weight: 5,
+          color: 'var(--smk-accent-strong)',
+          weight: 7,
           opacity: 1,
           lineCap: 'round',
           lineJoin: 'round',
@@ -1278,6 +1283,14 @@ export default {
   overflow: hidden;
 }
 
+.map-frame {
+  position: relative;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 16px solid var(--smk-accent);
+  background-color: var(--smk-surface);
+}
+
 .map-wrapper {
   position: relative;
   border-radius: 0;
@@ -1292,13 +1305,13 @@ export default {
   bottom: 16px;
   z-index: 1000;
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: row;
+  align-items: center;
   gap: 4px;
   padding: 8px;
   border-radius: 0;
-  background-color: rgba(255, 255, 255, 0.95);
+  background-color: var(--smk-paper);
   border: 1px solid var(--smk-line);
-  min-width: 52px;
 }
 
 .level-label {
@@ -1308,9 +1321,9 @@ export default {
   color: var(--smk-ink);
   text-align: center;
   letter-spacing: 0.5px;
-  padding-bottom: 6px;
-  margin-bottom: 4px;
-  border-bottom: 2px solid var(--smk-ink);
+  padding-right: 6px;
+  margin-right: 4px;
+  border-right: 2px solid var(--smk-ink);
 }
 
 .level-button {
@@ -1341,14 +1354,14 @@ export default {
   opacity: 0.4;
 }
 
-/* ===== FAB Stack (right side vertical stack) ===== */
+/* ===== FAB group (right side) ===== */
 .fab-stack {
   position: absolute;
   right: 12px;
   bottom: 16px;
   z-index: 1000;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   gap: 8px;
 }
 
@@ -1505,6 +1518,17 @@ export default {
 /* Ensure Leaflet map tiles don't cover FABs */
 .map-display .leaflet-container {
   z-index: 1;
+}
+
+.map-wrapper :deep(.leaflet-control-zoom a) {
+  background-color: var(--smk-paper);
+  color: var(--smk-ink);
+  border-bottom-color: var(--smk-line);
+}
+
+.map-wrapper :deep(.leaflet-control-zoom a:hover) {
+  background-color: var(--smk-accent-soft);
+  color: var(--smk-ink);
 }
 
 .map-display.disabled {
@@ -1777,7 +1801,6 @@ export default {
     left: 10px;
     padding: 5px;
     gap: 3px;
-    min-width: 44px;
   }
 
   .level-button {
@@ -1829,7 +1852,7 @@ export default {
 /* ===== Mobile ≤480px: Compact controls ===== */
 @media (max-width: 480px) {
   .map-controls {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 6px;
     padding: 6px 8px;
     margin-bottom: 0;
@@ -1867,6 +1890,13 @@ export default {
 
   .map-wrapper {
     height: calc(100vh - 180px);
+  }
+
+  .map-wrapper :deep(.leaflet-control-zoom a) {
+    width: 48px;
+    height: 48px;
+    line-height: 48px;
+    font-size: 28px;
   }
 }
 
@@ -1968,13 +1998,13 @@ export default {
 /* ===== Small Mobile Optimization ===== */
 @media (max-width: 360px) {
   .map-controls {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    align-items: center;
   }
 
   .map-controls .btn,
   .map-controls select {
-    width: 100%;
+    width: auto;
   }
 
   .fab-button {
