@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { useMuseumwayfinding } from './museumWayfinding.js'
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
@@ -23,6 +24,7 @@ export const useAuthStore = defineStore('auth', {
         this.token = data.token
         this.user = { email }
         localStorage.setItem('smk-auth-token', data.token)
+        await useMuseumwayfinding().hydratePersistedVisitState()
         return data
       } finally {
         this.isLoading = false
@@ -42,6 +44,7 @@ export const useAuthStore = defineStore('auth', {
         this.token = data.token
         this.user = { email }
         localStorage.setItem('smk-auth-token', data.token)
+        await useMuseumwayfinding().hydratePersistedVisitState()
         return data
       } finally {
         this.isLoading = false
@@ -52,6 +55,12 @@ export const useAuthStore = defineStore('auth', {
       this.user = null
       this.token = null
       localStorage.removeItem('smk-auth-token')
+      const museum = useMuseumwayfinding()
+      museum.currentLocation = null
+      museum.selectedArtworkId = null
+      museum.visitedRooms = []
+      museum.wayfindingRoute = []
+      museum.isInRoom = false
     },
 
     fetchUser() {

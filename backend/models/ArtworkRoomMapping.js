@@ -8,7 +8,7 @@ const ArtworkRoomMapping = sequelize.define('ArtworkRoomMapping', {
     autoIncrement: true
   },
   artwork_smk_id: {
-    type: DataTypes.STRING(20),
+    type: DataTypes.STRING(255),
     allowNull: false,
     field: 'artwork_smk_id',
     references: { model: 'artworks', key: 'smk_id' }

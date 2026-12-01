@@ -1,9 +1,14 @@
 import dotenv from 'dotenv'
 dotenv.config({ path: '.env.local' })
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { Op } from 'sequelize'
 
 import sequelize from '../config/db.js'
 import Artwork from '../models/Artwork.js'
 import SyncLog from '../models/SyncLog.js'
+
+const IMAGE_SYNC_INTERVAL_DAYS = 30
 
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms))
@@ -30,7 +35,22 @@ async function downloadMissingImages() {
   console.log(`Concurrency: ${CONCURRENCY}, Batch size: ${BATCH_SIZE}`)
 
   await sequelize.authenticate()
+  await sequelize.sync()
   console.log('Connected to MySQL successfully.')
+
+  const lastImageSync = await SyncLog.findOne({
+    where: { status: { [Op.in]: ['image_success', 'image_partial_error', 'image_error'] } },
+    order: [['last_sync_at', 'DESC']]
+  })
+  const daysSinceImageSync = lastImageSync
+    ? (Date.now() - new Date(lastImageSync.last_sync_at).getTime()) / (1000 * 60 * 60 * 24)
+    : Infinity
+
+  if (daysSinceImageSync < IMAGE_SYNC_INTERVAL_DAYS) {
+    console.log(`Skipping image download; last image sync was ${daysSinceImageSync.toFixed(1)} days ago.`)
+    await sequelize.close()
+    return { success: true, count: 0, skipped: true }
+  }
 
   const startTime = Date.now()
 
@@ -47,6 +67,13 @@ async function downloadMissingImages() {
 
   if (artworks.length === 0) {
     console.log('All artworks already have images. Nothing to do.')
+    await SyncLog.create({
+      last_sync_at: new Date(),
+      status: 'image_success',
+      records_fetched: 0,
+      error_message: null
+    })
+    await sequelize.close()
     return { success: true, count: 0 }
   }
 
@@ -108,23 +135,25 @@ async function downloadMissingImages() {
   console.log(`  Starting ${poolSize} concurrent workers...`)
 
   for await (const chunk of chunks(downloadQueue, poolSize)) {
-    await Promise.allSettled(chunk.map(async ({ smkId, url, title }) => {
+    await Promise.all(chunk.map(async ({ smkId, url, title }) => {
+      let downloaded = false
       for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
-        try {
-          const imageBuffer = await downloadImage(url)
-          if (imageBuffer && imageBuffer.length > 0) {
-            await Artwork.update({ image_data: imageBuffer }, { where: { smk_id: smkId } })
-            downloadedSoFar++
-            break
-          }
-        } catch (imgErr) {
-          if (attempt < MAX_RETRIES) {
-            await sleep(Math.pow(2, attempt) * 1000)
-          } else {
-            failedCount++
-            console.warn(`  Failed to download image for ${smkId} ("${title}") after ${MAX_RETRIES} attempts:`, imgErr.message)
-          }
+        const imageBuffer = await downloadImage(url)
+        if (imageBuffer && imageBuffer.length > 0) {
+          const [updated] = await Artwork.update(
+            { image_data: imageBuffer },
+            { where: { smk_id: smkId, image_data: null } }
+          )
+          if (updated > 0) downloadedSoFar++
+          downloaded = true
+          break
         }
+        if (attempt < MAX_RETRIES) await sleep(Math.pow(2, attempt) * 1000)
+      }
+
+      if (!downloaded) {
+        failedCount++
+        console.warn(`  Failed to download image for ${smkId} ("${title}") after ${MAX_RETRIES} attempts.`)
       }
     }))
 
@@ -137,7 +166,7 @@ async function downloadMissingImages() {
 
   await SyncLog.create({
     last_sync_at: new Date(),
-    status: 'success',
+    status: failedCount > 0 ? 'image_partial_error' : 'image_success',
     records_fetched: downloadedSoFar,
     error_message: failedCount > 0 ? `${failedCount} images failed to download` : null
   })
@@ -150,14 +179,18 @@ async function downloadMissingImages() {
 }
 
 // Run if called directly
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isDirectRun = process.argv[1]
+  ? import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
+  : false
+
+if (isDirectRun) {
   downloadMissingImages()
     .then(() => process.exit(0))
     .catch(err => {
       console.error('Image download failed:', err.message)
       SyncLog.create({
         last_sync_at: new Date(),
-        status: 'error',
+        status: 'image_error',
         records_fetched: 0,
         error_message: err.message
       }).finally(() => process.exit(1))

@@ -9,7 +9,24 @@ const UserVisit = sequelize.define('UserVisit', {
   },
   room_name: {
     type: DataTypes.STRING(200),
-    allowNull: false
+    allowNull: true
+  },
+  user_id: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    field: 'user_id',
+    references: { model: 'users', key: 'id' }
+  },
+  room_osm_id: {
+    type: DataTypes.STRING(100),
+    allowNull: true,
+    field: 'room_osm_id'
+  },
+  artwork_smk_id: {
+    type: DataTypes.STRING(255),
+    allowNull: true,
+    field: 'artwork_smk_id',
+    references: { model: 'artworks', key: 'smk_id' }
   },
   scanned_at: {
     type: DataTypes.DATE,

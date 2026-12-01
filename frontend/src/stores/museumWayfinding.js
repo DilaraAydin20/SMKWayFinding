@@ -5,22 +5,14 @@ export const useMuseumwayfinding = defineStore('museumwayfinding', {
     // Current user location (from QR code)
     currentLocation: null,
 
+    // Room selected as destination
+    destinationRoomId: null,
+
     // List of all rooms in the museum
     rooms: [],
 
     // List of artworks with their locations
-    artworks: [ {
-    id: 'test_artwork',
-    name: 'Testmaleri',
-    descriptions: {
-      da: 'Dette er et testmaleri på SMK. Beskrivelsen bruges til at teste vores QR-scanner og ElevenLabs.',
-      en: 'This is a test painting at SMK. This description is used to test our QR scanner and ElevenLabs.',
-      de: 'Dies ist ein Testgemälde im SMK.',
-      fr: 'Ceci est une peinture de test au SMK.',
-      sv: 'Detta är en testmålning på SMK.',
-      it: 'Questo è un dipinto di prova allo SMK.'
-    }
-  }],
+    artworks: [],
 
     // Artwork selected by scanning an artwork QR code
     selectedArtworkId: null,
@@ -39,6 +31,40 @@ export const useMuseumwayfinding = defineStore('museumwayfinding', {
   }),
 
   actions: {
+    async hydratePersistedVisitState() {
+      const token = localStorage.getItem('smk-auth-token')
+      if (!token) return
+      try {
+        const response = await fetch('/api/visits/me', {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+        if (!response.ok) return
+        const state = await response.json()
+        if (state.currentRoom) {
+          this.currentLocation = state.currentRoom.room_osm_id
+          this.visitedRooms = state.visitedRooms.map(room => room.room_osm_id || room.room_name)
+        }
+        if (state.selectedArtworkId) this.selectedArtworkId = state.selectedArtworkId
+      } catch (error) {
+        console.error('Could not restore visit state:', error)
+      }
+    },
+    async persistVisitState(payload) {
+      const token = localStorage.getItem('smk-auth-token')
+      if (!token) return
+      try {
+        await fetch('/api/visits', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        })
+      } catch (error) {
+        console.error('Could not persist visit state:', error)
+      }
+    },
     // Set the current location from a scanned QR code
     setCurrentLocation(roomId) {
       this.currentLocation = roomId;
@@ -56,6 +82,11 @@ export const useMuseumwayfinding = defineStore('museumwayfinding', {
       } else {
         this.isInRoom = false;
       }
+      const roomDetails = this.rooms.find(item => String(item.id) === String(roomId))
+      this.persistVisitState({
+        room_osm_id: String(roomId),
+        room_name: roomDetails?.name || null
+      })
     },
 
     // Set the destination artwork from a QR code scan
@@ -66,6 +97,7 @@ export const useMuseumwayfinding = defineStore('museumwayfinding', {
         // Calculate route to that artwork's room
         this.calculateRouteToRoom(artwork.roomId);
       }
+      this.persistVisitState({ artwork_smk_id: String(artworkId) })
     },
 
     // Search artworks from backend API

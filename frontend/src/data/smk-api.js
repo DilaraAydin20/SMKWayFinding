@@ -60,6 +60,13 @@ async function fetchArtwork(objectNumber) {
   return response.json()
 }
 
+export async function getArtworkRoom(objectNumber) {
+  const artwork = await fetchArtwork(objectNumber)
+  return artwork.room || {
+    name: artwork.current_location_name || null
+  }
+}
+
 export function getArtworkCounts(location = '') {
   const cacheKey = location || ''
   if (!artworkCountsRequests.has(cacheKey)) {

@@ -1,6 +1,7 @@
 <script>
 import jsQR from 'jsqr'
 import { useMuseumwayfinding } from '../stores/museumWayfinding.js'
+import { getArtworkRoom } from '../data/smk-api.js'
 
 export default {
   name: 'QRScanner',
@@ -54,6 +55,9 @@ export default {
         this.setStatus('Camera granted, loading decoder...', 'status-loading')
 
         await this.waitForVideoElement()
+
+      this.videoElement = this.$refs.videoEl
+      this.canvasElement = this.$refs.canvasEl
 
         if (!this.videoElement) throw new Error('Camera view not found.')
 
@@ -171,19 +175,51 @@ export default {
 
       this.animFrameId = requestAnimationFrame(() => this.animateScanLoop())
     },
+  async handleScanResult(data) {
+  this.stopScanning()
+  this.scanComplete = true
+  this.scannedData = data
+  
+  if (data.startsWith('room_')) {
+    this.store.setCurrentLocation(data.replace(/^room_/, ''))
 
-    handleScanResult(data) {
-      this.scanComplete = true
-      this.scannedData = data
+  } else if (data.startsWith('artwork_')) {
+    const artworkId = data.replace(/^artwork_/, '')
 
-      if (data.startsWith('room_')) {
-        this.store.setCurrentLocation(data.replace(/^room_/, ''))
-      } else if (data.startsWith('artwork_')) {
-        this.store.setDestinationArtwork(data.replace(/^artwork_/, ''))
+    this.store.setDestinationArtwork(artworkId)
+
+    try {
+      const artworkRoom = await getArtworkRoom(artworkId)
+      const roomName = artworkRoom?.name || artworkRoom?.smk_room_name
+
+      const roomNumber = roomName
+        ?.replace(/^Sal\s+/i, '')
+        .trim()
+        .toUpperCase()
+
+      const matchedRoom =
+        this.store.rooms.find(room =>
+          artworkRoom?.osm_way_id &&
+          String(room.osm_way_id) === String(artworkRoom.osm_way_id)
+        ) ||
+        this.store.rooms.find(room =>
+          roomNumber && (
+            room.ref?.toUpperCase() === roomNumber ||
+            room.name?.toUpperCase() === roomNumber
+          )
+        )
+
+      if (matchedRoom) {
+        this.store.setCurrentLocation(matchedRoom.id)
+      } else {
+        console.warn('Room not found on map:', roomName)
       }
 
-      this.stopScanning()
-    },
+    } catch (error) {
+      console.error('Could not find artwork room:', error)
+    }
+  }
+},
 
     waitForVideoElement() {
       return new Promise((resolve, reject) => {

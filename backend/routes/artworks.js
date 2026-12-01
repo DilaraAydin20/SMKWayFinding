@@ -131,10 +131,28 @@ router.get('/:smkId', async (req, res) => {
         smk_id: req.params.smkId,
         current_location_name: { [Op.and]: [{ [Op.ne]: null }, { [Op.ne]: '' }] }
       },
-      attributes: getArtworkAttributes()
+      attributes: getArtworkAttributes(),
+      include: [{
+        model: ArtworkRoomMapping,
+        as: 'mappings',
+        required: false,
+        include: [{
+          model: Room,
+          as: 'room',
+          required: false
+        }]
+      }]
     })
     if (!artwork) return res.status(404).json({ error: 'Artwork not found' })
-    res.json(toArtworkResponse(artwork))
+    const plain = toArtworkResponse(artwork)
+    const mappedRooms = (artwork.get({ plain: true }).mappings || [])
+      .map(mapping => mapping.room)
+      .filter(Boolean)
+    res.json({
+      ...plain,
+      rooms: mappedRooms,
+      room: mappedRooms[0] || null
+    })
   } catch (err) {
     console.error('Error fetching artwork:', err.message)
     res.status(500).json({ error: 'Failed to fetch artwork' })
