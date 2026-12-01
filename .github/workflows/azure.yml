@@ -24,13 +24,18 @@ jobs:
 
       - name: Install backend dependencies
         working-directory: backend
-        run: npm ci --omit=dev
+        run: npm ci
 
       - name: Assemble package
         run: |
           mkdir -p deploy/frontend
           cp -r backend deploy/backend
           cp -r frontend/dist deploy/frontend/dist
+
+      - name: Verify package
+        run: |
+          test -d deploy/backend/node_modules/dotenv
+          test -f deploy/frontend/dist/index.html
 
       - uses: azure/webapps-deploy@v3
         with:
