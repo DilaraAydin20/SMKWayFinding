@@ -8,7 +8,10 @@ const DB_USER = process.env.DB_USER || 'root'
 const DB_PASSWORD = process.env.DB_PASSWORD || undefined
 const DB_HOST = process.env.DB_HOST || 'localhost'
 const DB_PORT = parseInt(process.env.DB_PORT || '3306', 10)
-
+// Azure MySQL requires TLS; keep it off for a local MySQL
+const dialectOptions = process.env.DB_SSL === 'true'
+  ? { ssl: { rejectUnauthorized: true } }
+  : {}
 // Create database if it doesn't exist
 async function ensureDatabase() {
   // Connect without a database — connects to the MySQL server itself
@@ -16,9 +19,11 @@ async function ensureDatabase() {
     host: DB_HOST,
     port: DB_PORT,
     dialect: 'mysql',
+    dialectOptions: dialectOptions,
     logging: false,
     pool: { max: 1, min: 0 }
   })
+  console.log('DB_HOST:', DB_HOST, '| DB_SSL:', JSON.stringify(process.env.DB_SSL))
 
   try {
     await adminSequelize.authenticate()
@@ -43,6 +48,7 @@ const sequelize = new Sequelize(
     host: DB_HOST,
     port: DB_PORT,
     dialect: 'mysql',
+     dialectOptions: dialectOptions,
     logging: process.env.NODE_ENV === 'development' ? console.log : false,
     pool: { max: 10, min: 0, acquire: 30000, idle: 10000 }
   }

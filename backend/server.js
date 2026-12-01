@@ -35,6 +35,8 @@ Artwork.hasMany(ArtworkRoomMapping, { as: 'mappings', foreignKey: 'artwork_smk_i
 ArtworkRoomMapping.belongsTo(Artwork, { as: 'artwork', foreignKey: 'artwork_smk_id' })
 Room.hasMany(ArtworkRoomMapping, { as: 'artworkMappings', foreignKey: 'room_id' })
 ArtworkRoomMapping.belongsTo(Room, { as: 'room', foreignKey: 'room_id' })
+UserVisit.belongsTo(User, { as: 'user', foreignKey: 'user_id' })
+UserVisit.belongsTo(Artwork, { as: 'artwork', foreignKey: 'artwork_smk_id' })
 
 // --- Middleware ---
 app.use(express.json({ limit: '25kb' }))
@@ -184,21 +186,30 @@ const frontendBuildPath = path.join(__dirname, '..', 'frontend', 'dist')
 
 app.use(express.static(frontendBuildPath))
 
+// Let Vue Router handle deep links like /artworks on refresh
+app.get('/{*splat}', (req, res) => {
+  res.sendFile(path.join(frontendBuildPath, 'index.html'))
+})
+
 // --- Start server ---
 async function startServer() {
   try {
-    await ensureDatabase()
+    if (process.env.DB_SYNC === 'true') {
+      await ensureDatabase()
+    }
     await sequelize.authenticate()
     console.log('MySQL connected successfully.')
 
-    // Sync models (create tables if they don't exist)
-    await sequelize.sync({ alter: true })
-    console.log('Database models synchronized.')
+    if (process.env.DB_SYNC === 'true') {
+      // Sync models (create tables if they don't exist)
+      await sequelize.sync({ alter: true })
+      console.log('Database models synchronized.')
+    }
 
     app.listen(port, () => {
       console.log(`SMK Wayfinding server listening on port ${port}`)
       if (!apiKey) console.error('ELEVENLABS_API_KEY is not set; artwork speech requests will be unavailable.')
-      checkAndSync()
+      if (process.env.AUTO_SYNC !== 'false') checkAndSync()
     })
   } catch (err) {
     console.error('Failed to start server:', err.message)
