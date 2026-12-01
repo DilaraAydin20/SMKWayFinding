@@ -2,6 +2,7 @@
 import Header from './components/Header.vue'
 import LanguageDialog from './components/LanguageDialog.vue'
 import { languageStorageKey, isSupportedLanguage, setLanguage as updateLanguage } from './i18n/index.js'
+import { useMuseumwayfinding } from './stores/museumWayfinding.js'
 
 export default {
   name: 'App',
@@ -10,6 +11,9 @@ export default {
     return {
       languageDialogOpen: !isSupportedLanguage(localStorage.getItem(languageStorageKey))
     }
+  },
+  mounted() {
+    useMuseumwayfinding().hydratePersistedVisitState()
   },
   methods: {
     setLanguage(language) {

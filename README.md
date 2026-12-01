@@ -40,7 +40,7 @@ backend/
 
 ## How It Works
 
-1. On mount, `OSMMap.vue` queries the Overpass API for indoor features around SMK (coordinates 55.6887, 12.5783).
+1. On mount, `OSMMap.vue` loads cached indoor data when available, refreshes it from Overpass, and falls back to the OpenStreetMap map API if Overpass is unavailable.
 2. Indoor ways (`indoor=room`, `indoor=corridor`, etc.) are parsed into Leaflet polygons and rendered on the map with level-based filtering.
 3. The user opens the QR scanner via the FAB button in the bottom-right corner of the map.
 4. Scanning a `room_XX` code sets your current location; scanning an `artwork_YY` code sets it as your destination.
@@ -87,5 +87,5 @@ This returns all ways tagged with `indoor` within the SMK building footprint. Th
 
 ## Known Limitations
 
-- Indoor OSM coverage for SMK may be incomplete depending on contributor mapping activity. If no rooms appear, check your browser console for Overpass API results.
+- Indoor OSM coverage for SMK may be incomplete depending on contributor mapping activity. The map keeps its last usable cached data if its live OSM sources are unavailable; check your browser console for endpoint failures.
 - QR scanner requires HTTPS or localhost (camera permission restriction).

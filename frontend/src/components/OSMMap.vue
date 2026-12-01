@@ -219,10 +219,16 @@ Rendering: Uses Leaflet.js to render actual OSM way coordinates as polygons on t
 </template>
 
 <script>
+import L from 'leaflet'
 import QRScanner from './QRScanner.vue'
 import { useMuseumwayfinding } from '../stores/museumWayfinding.js'
 import stairsIconUrl from '../assets/icons/stairs.svg'
 import elevatorIconUrl from '../assets/icons/elevator.svg'
+
+const OSM_DATA_CACHE_KEY = 'smk-indoor-data-v2'
+const LEGACY_OSM_DATA_CACHE_KEY = 'smk-indoor-data'
+const OSM_CACHE_REFRESH_INTERVAL = 24 * 60 * 60 * 1000
+const OSM_MAP_BBOX = '12.5760,55.6870,12.5800,55.6900'
 
 export default {
   name: 'OSMMap',
@@ -289,32 +295,26 @@ export default {
       return this.store.isInRoom
     }
   },
- watch: {
-  'store.currentLocation'(roomId) {
-    const room = this.indoorWaysRef.find(
-      way => String(way.id) === String(roomId)
-    )
+  watch: {
+    'store.currentLocation'(roomId) {
+      const map = this.osmMapInstance?.map
+      const room = this.indoorWaysRef.find(way => String(way.id) === String(roomId))
+      if (!room || !this.isMapLoaded || !this.isComponentActive || !map) return
 
-    if (!room || !this.isMapLoaded) return
-
-    this.selectLevel(String(room.level - 1))
-    this.refreshPathfindingStyles()
-
-    this.osmMapInstance.map.fitBounds(
-      L.latLngBounds(room.coordinates),
-      {
+      this.selectLevel(String(room.level - 1))
+      this.refreshPathfindingStyles()
+      map.fitBounds(L.latLngBounds(room.coordinates), {
         padding: [50, 50],
         maxZoom: 21
-      }
-    )
-  },
+      })
+    },
 
-  '$i18n.locale'() {
-    this.indoorWaysRef.forEach(way => {
-      way.layer?.setPopupContent(this.getIndoorPopupContent(way))
-    })
-  }
-},
+    '$i18n.locale'() {
+      this.indoorWaysRef.forEach(way => {
+        way.layer?.setPopupContent(this.getIndoorPopupContent(way))
+      })
+    }
+  },
   mounted() {
     this.loadOSMData()
   },
@@ -322,13 +322,18 @@ export default {
     this.isComponentActive = false
     this.overpassControllers.forEach(controller => controller.abort())
     this.overpassControllers = []
-    if (this.osmMapInstance && this.osmMapInstance.map) {
+    const map = this.osmMapInstance?.map
+    if (map) {
       try {
-        this.osmMapInstance.map.remove()
+        map.stop()
+        map.remove()
       } catch(e) {
         console.log('Error removing map:', e)
       }
     }
+    this.osmMapInstance = null
+    this.indoorLayerGroup = null
+    this.pathfindingRouteLayer = null
   },
   methods: {
     toggleScanner() {
@@ -341,7 +346,7 @@ export default {
       this.showBuildingInfo = !this.showBuildingInfo
     },
     switchLevel() {
-      if (!this.osmMapInstance) return
+      if (!this.isComponentActive || !this.isMapLoaded || !this.osmMapInstance?.map) return
       console.log('Switching to level:', this.currentLevel)
       this.updateBuildingDisplayForLevel(this.currentLevel)
       this.renderPathfindingRoute()
@@ -626,7 +631,8 @@ export default {
       if (this.pathfindingRouteLayer) this.pathfindingRouteLayer.clearLayers()
     },
     renderPathfindingRoute() {
-      if (!this.pathfindingRouteLayer || !this.osmMapInstance) return
+      const map = this.osmMapInstance?.map
+      if (!this.isComponentActive || !map || !this.pathfindingRouteLayer) return
 
       this.pathfindingRouteLayer.clearLayers()
       const osmCurrentLevel = parseInt(this.currentLevel, 10) + 1
@@ -655,7 +661,7 @@ export default {
 
       if (visibleSegments.length) {
         const routePoints = visibleSegments.flatMap(segment => segment.coordinates)
-        this.osmMapInstance.map.fitBounds(L.latLngBounds(routePoints), {
+        map.fitBounds(L.latLngBounds(routePoints), {
           padding: [50, 50],
           maxZoom: 21
         })
@@ -767,18 +773,19 @@ export default {
       this.searchedRoom = matchedRoom
       this.roomSearchMessage = this.$t('map.roomFound', { room: matchedRoom.name, level: matchedRoom.level })
       this.selectLevel(String(matchedRoom.level))
-      this.osmMapInstance.map.fitBounds(L.latLngBounds(matchedRoom.coordinates), {
+      this.osmMapInstance?.map?.fitBounds(L.latLngBounds(matchedRoom.coordinates), {
         padding: [50, 50],
         maxZoom: 21
       })
     },
     resetView() {
-      if (this.osmMapInstance && this.osmMapInstance.map) {
+      if (this.isComponentActive && this.osmMapInstance?.map) {
         const center = [55.6887, 12.5783]
         this.osmMapInstance.map.setView(center, 19)
       }
     },
     async loadOSMData() {
+      this.isMapLoaded = false
       this.isLoading = true
       this.errorMessage = null
 
@@ -790,9 +797,12 @@ export default {
         const center = [55.6887, 12.5783]
 
         if (this.osmMapInstance?.map) {
+          this.osmMapInstance.map.stop()
           this.osmMapInstance.map.remove()
           this.osmMapInstance = null
         }
+        this.indoorLayerGroup = null
+        this.pathfindingRouteLayer = null
 
         this.osmMapInstance = {
           map: L.map('osm-map', {
@@ -800,6 +810,9 @@ export default {
             zoom: 19,
             minZoom: 17,
             maxZoom: 22,
+            // Floor changes replace marker layers; avoid stale zoom-animation callbacks.
+            zoomAnimation: false,
+            markerZoomAnimation: false,
             scrollWheelZoom: true,
             touchZoom: true,
             doubleClickZoom: true
@@ -811,12 +824,12 @@ export default {
         }).addTo(this.osmMapInstance.map)
 
         const cachedData = this.getCachedOSMData()
-        const cacheAge = cachedData ? Date.now() - cachedData.timestamp : Infinity
-        const maximumCacheAge = 30 * 24 * 60 * 60 * 1000
-
-        if (cachedData && cacheAge >= 0 && cacheAge <= maximumCacheAge) {
+        if (cachedData) {
           this.processOSMData(cachedData.data)
-          if (cacheAge > 24 * 60 * 60 * 1000) {
+          if (
+            cachedData.needsRefresh ||
+            Date.now() - cachedData.timestamp > OSM_CACHE_REFRESH_INTERVAL
+          ) {
             this.refreshOSMDataInBackground()
           }
         } else {
@@ -840,20 +853,46 @@ export default {
       }
     },
     getCachedOSMData() {
-      try {
-        const cached = JSON.parse(localStorage.getItem('smk-indoor-data'))
-        if (!cached || !Array.isArray(cached.data?.elements) || !Number.isFinite(cached.timestamp)) {
-          return null
+      for (const cacheKey of [OSM_DATA_CACHE_KEY, LEGACY_OSM_DATA_CACHE_KEY]) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(cacheKey))
+          if (
+            cached &&
+            this.hasIndoorMapData(cached.data) &&
+            Number.isFinite(cached.timestamp) &&
+            cached.timestamp <= Date.now()
+          ) {
+            return {
+              ...cached,
+              needsRefresh: cacheKey === LEGACY_OSM_DATA_CACHE_KEY
+            }
+          }
+        } catch (error) {
+          console.warn(`Could not read cached indoor map data (${cacheKey}):`, error)
         }
-        return cached
-      } catch (error) {
-        console.warn('Could not read cached indoor map data:', error)
-        return null
       }
+      return null
+    },
+    hasIndoorMapData(data) {
+      return Array.isArray(data?.elements) && data.elements.some(element => {
+        const tags = element.tags
+        return tags && (
+          tags.indoor ||
+          tags.door ||
+          tags.highway === 'steps' ||
+          tags.highway === 'elevator' ||
+          (tags.elevator && tags.elevator !== 'no')
+        )
+      })
     },
     cacheOSMData(data) {
+      if (!this.hasIndoorMapData(data)) {
+        console.warn('Not caching an Overpass response without indoor map features')
+        return
+      }
+
       try {
-        localStorage.setItem('smk-indoor-data', JSON.stringify({
+        localStorage.setItem(OSM_DATA_CACHE_KEY, JSON.stringify({
           data,
           timestamp: Date.now()
         }))
@@ -874,11 +913,11 @@ export default {
     },
     async fetchIndoorDataRaw() {
       const overpassQuery = `
-        [out:json][timeout:25];
+        [out:json][timeout:10];
 
         // Fetch indoor features, stairs, and elevators, including point features
         (
-          way["indoor"](
+          way["indoor"~"^(room|corridor|area|aisle|hall|stairs|steps|elevator)$"](
             55.6870,12.5760,
             55.6900,12.5800
           );
@@ -926,15 +965,16 @@ export default {
 
       const endpoints = [
         'https://overpass-api.de/api/interpreter',
-        'https://overpass.kumi.systems/api/interpreter'
+        'https://overpass.kumi.systems/api/interpreter',
+        'https://overpass.private.coffee/api/interpreter'
       ]
       const requestBody = new URLSearchParams({ data: overpassQuery }).toString()
-      let lastError = null
+      const failures = []
 
       for (const endpoint of endpoints) {
         const controller = new AbortController()
         this.overpassControllers.push(controller)
-        const timeoutId = setTimeout(() => controller.abort(), 30000)
+        const timeoutId = setTimeout(() => controller.abort(), 12000)
 
         try {
           const response = await fetch(endpoint, {
@@ -952,19 +992,20 @@ export default {
           }
 
           const data = await response.json()
-          if (!Array.isArray(data?.elements)) {
-            throw new Error('Overpass returned an invalid response')
+          if (!this.hasIndoorMapData(data)) {
+            throw new Error('Overpass returned no indoor map features')
           }
-          console.log('Received OSM data:', data)
+          console.log(`Received ${data.elements.length} OSM elements from ${new URL(endpoint).hostname}`)
           return data
         } catch (err) {
           if (!this.isComponentActive) {
             throw err
           }
-          lastError = err.name === 'AbortError'
-            ? new Error('Overpass API timed out after 30 seconds')
+          const error = err.name === 'AbortError'
+            ? new Error('Overpass API timed out after 12 seconds')
             : err
-          console.warn(`Overpass endpoint failed (${endpoint}):`, lastError.message)
+          failures.push(`${new URL(endpoint).hostname}: ${error.message}`)
+          console.warn(`Overpass endpoint failed (${endpoint}):`, error.message)
         } finally {
           clearTimeout(timeoutId)
           this.overpassControllers = this.overpassControllers.filter(
@@ -973,7 +1014,80 @@ export default {
         }
       }
 
-      throw lastError || new Error('Overpass API is unavailable')
+      try {
+        const data = await this.fetchOSMMapData()
+        console.warn('Using OpenStreetMap API fallback after Overpass failures:', failures.join('; '))
+        return data
+      } catch (error) {
+        throw new Error(
+          `Could not load indoor map data. Overpass: ${failures.join('; ')}. ` +
+          `OpenStreetMap API fallback: ${error.message}`
+        )
+      }
+    },
+    async fetchOSMMapData() {
+      const controller = new AbortController()
+      this.overpassControllers.push(controller)
+      const timeoutId = setTimeout(() => controller.abort(), 20000)
+
+      try {
+        const response = await fetch(
+          `https://api.openstreetmap.org/api/0.6/map?bbox=${encodeURIComponent(OSM_MAP_BBOX)}`,
+          {
+            headers: { Accept: 'application/xml' },
+            signal: controller.signal
+          }
+        )
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`)
+        }
+
+        const xml = new DOMParser().parseFromString(await response.text(), 'application/xml')
+        if (xml.getElementsByTagName('parsererror').length) {
+          throw new Error('OpenStreetMap API returned invalid XML')
+        }
+
+        const readTags = element => Object.fromEntries(
+          Array.from(element.getElementsByTagName('tag'), tag => [
+            tag.getAttribute('k'),
+            tag.getAttribute('v')
+          ])
+        )
+        const elements = [
+          ...Array.from(xml.getElementsByTagName('node'), node => ({
+            type: 'node',
+            id: Number(node.getAttribute('id')),
+            lat: Number(node.getAttribute('lat')),
+            lon: Number(node.getAttribute('lon')),
+            tags: readTags(node)
+          })),
+          ...Array.from(xml.getElementsByTagName('way'), way => ({
+            type: 'way',
+            id: Number(way.getAttribute('id')),
+            nodes: Array.from(
+              way.getElementsByTagName('nd'),
+              node => Number(node.getAttribute('ref'))
+            ),
+            tags: readTags(way)
+          }))
+        ]
+        const data = { elements }
+        if (!this.hasIndoorMapData(data)) {
+          throw new Error('OpenStreetMap API returned no indoor map features')
+        }
+        console.log(`Received ${elements.length} OSM elements from the OpenStreetMap API`)
+        return data
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          throw new Error('OpenStreetMap API timed out after 20 seconds')
+        }
+        throw error
+      } finally {
+        clearTimeout(timeoutId)
+        this.overpassControllers = this.overpassControllers.filter(
+          activeController => activeController !== controller
+        )
+      }
     },
     processOSMData(osmData) {
       if (!osmData || !osmData.elements) {
@@ -1109,9 +1223,11 @@ export default {
       return this.getFeatureLevels(feature).includes(osmLevel)
     },
     renderIndoorFeatures() {
-      if (!this.osmMapInstance || !this.indoorWaysRef.length) return
+      const map = this.osmMapInstance?.map
+      if (!this.isComponentActive || !map || !this.indoorWaysRef.length) return
 
-      const map = this.osmMapInstance.map
+      map.stop()
+      if (this.indoorLayerGroup) map.removeLayer(this.indoorLayerGroup)
 
       this.indoorLayerGroup = L.layerGroup()
       const visibleWays = this.indoorWaysRef.filter(way => this.isFeatureOnLevel(way, this.currentLevel))
@@ -1123,13 +1239,15 @@ export default {
       if (visibleWays.length > 0) {
         const bounds = L.latLngBounds(visibleWays.flatMap(way => way.coordinates))
         if (bounds.isValid() && bounds.getSouthWest().lat !== undefined) {
-          this.osmMapInstance.map.fitBounds(bounds, { padding: [50, 50] })
+          map.fitBounds(bounds, { padding: [50, 50] })
         }
       }
     },
     updateBuildingDisplayForLevel(level) {
-      if (!this.osmMapInstance || !this.indoorLayerGroup) return
+      const map = this.osmMapInstance?.map
+      if (!this.isComponentActive || !map || !this.indoorLayerGroup) return
 
+      map.stop()
       this.indoorLayerGroup.clearLayers()
 
       const totalFeatures = this.indoorWaysRef.length
@@ -1142,7 +1260,7 @@ export default {
       if (filteredWays.length > 0) {
         const bounds = L.latLngBounds(filteredWays.flatMap(way => way.coordinates))
         if (bounds.isValid() && bounds.getSouthWest().lat !== undefined) {
-          this.osmMapInstance.map.fitBounds(bounds, { padding: [50, 50] })
+          map.fitBounds(bounds, { padding: [50, 50] })
         }
       } else {
         console.warn(`No features found for level ${level} in OSM data.`)

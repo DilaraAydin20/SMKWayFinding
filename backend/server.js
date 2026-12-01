@@ -5,6 +5,7 @@ import { pipeline } from 'node:stream/promises'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { Op } from 'sequelize'
 import sequelize, { ensureDatabase } from './config/db.js'
 import Artwork from './models/Artwork.js'
 import Room from './models/Room.js'
@@ -14,6 +15,7 @@ import SyncLog from './models/SyncLog.js'
 import User from './models/User.js'
 import syncRouter from './routes/admin.js'
 import authRouter from './routes/auth.js'
+import visitsRouter from './routes/visits.js'
 import { syncFromSmkApi } from './scripts/sync-smk.js'
 
 const app = express()
@@ -116,6 +118,7 @@ app.use('/api/artworks', await import('./routes/artworks.js').then(m => m.defaul
 app.use('/api/rooms', await import('./routes/rooms.js').then(m => m.default))
 app.use('/api/auth', authRouter)
 app.use('/api/admin', syncRouter)
+app.use('/api/visits', visitsRouter)
 
 // --- TTS (ElevenLabs) ---
 app.post('/api/tts', async (req, res) => {
@@ -153,7 +156,10 @@ app.post('/api/tts', async (req, res) => {
 // --- Sync check on startup ---
 async function checkAndSync() {
   try {
-    const lastLog = await SyncLog.findOne({ order: [['id', 'DESC']] })
+    const lastLog = await SyncLog.findOne({
+      where: { status: { [Op.notIn]: ['image_success', 'image_partial_error', 'image_error'] } },
+      order: [['id', 'DESC']]
+    })
     if (!lastLog || lastLog.status === 'error') {
       console.log('No successful sync found. Starting initial sync in background...')
       syncFromSmkApi().catch(console.error)

@@ -62,7 +62,9 @@ async function fetchArtwork(objectNumber) {
 
 export async function getArtworkRoom(objectNumber) {
   const artwork = await fetchArtwork(objectNumber)
-  return artwork.current_location_name || null
+  return artwork.room || {
+    name: artwork.current_location_name || null
+  }
 }
 
 export function getArtworkCounts(location = '') {
