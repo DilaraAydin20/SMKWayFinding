@@ -17,24 +17,26 @@ jobs:
           node-version: 22
 
       - name: Build frontend
-        working-directory: frontend
         run: |
           npm ci --include=optional
           npm run build
 
       - name: Install backend dependencies
         working-directory: backend
-        run: npm ci
+        run: npm ci --omit=dev --workspaces=false
 
       - name: Assemble package
         run: |
           mkdir -p deploy/frontend
           cp -r backend deploy/backend
           cp -r frontend/dist deploy/frontend/dist
+          printf '%s\n' '{"private":true,"engines":{"node":"22.x"},"scripts":{"start":"node backend/server.js"}}' > deploy/package.json
 
       - name: Verify package
         run: |
-          test -d deploy/backend/node_modules/dotenv
+          test -f deploy/backend/node_modules/dotenv/package.json
+          test -f deploy/backend/node_modules/express/package.json
+          test -f deploy/package.json
           test -f deploy/frontend/dist/index.html
 
       - uses: azure/webapps-deploy@v3
