@@ -17,8 +17,9 @@ jobs:
           node-version: 22
 
       - name: Build frontend
+        working-directory: frontend
         run: |
-          npm ci --include=optional
+          npm ci --include=optional --workspaces=false
           npm run build
 
       - name: Install backend dependencies
