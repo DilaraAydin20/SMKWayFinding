@@ -3,7 +3,7 @@ import Artworks from '../views/artworks.vue'
 import Homepage from '../views/homepage.vue'
 import Login from '../views/Login.vue'
 import Register from '../views/Register.vue'
-import Feedback from '../views/feedback.js'
+import Feedback from '../views/feedback.vue'
 import { useAuthStore } from '../stores/auth.js'
 
 const router = createRouter({
