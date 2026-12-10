@@ -50,11 +50,13 @@ backend/
 
 ```bash
 npm install
+cd frontend && npm install && cd ..
+cd backend && npm install && cd ..
 npx -y @elevenlabs/cli@latest onboard init
 npm run dev
 ```
 
-Run these commands from the repository root. `npm install` installs dependencies for both workspaces, and `npm run dev` starts Vite and the Express backend together; open http://localhost:3000. The onboarding command stores `ELEVENLABS_API_KEY` in the ignored `.env.local` file. Do not expose it through a `VITE_` variable or commit it.
+Run these commands from the repository root. The repository is made of three independent npm packages — the root (dev tooling), `frontend`, and `backend` — so install dependencies in each one. Every package has a committed `package-lock.json`; CI runs `npm ci` in each and fails if a lockfile is missing or out of sync with its `package.json`. `npm run dev` starts Vite and the Express backend together; open http://localhost:3000. The onboarding command stores `ELEVENLABS_API_KEY` in the ignored `.env.local` file. Do not expose it through a `VITE_` variable or commit it.
 
 To enable artwork-description translations in development, add the DeepL key to the ignored `.env.local` file:
 
