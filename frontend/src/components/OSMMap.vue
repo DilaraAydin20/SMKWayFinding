@@ -1450,6 +1450,16 @@ export default {
   height: 24px;
 }
 
+:global(:root[data-theme='dark'] .indoor-facility-marker--steps img),
+:global(:root[data-theme='dark'] .indoor-facility-marker--elevator img) {
+  filter: invert(1);
+}
+
+:global(:root[data-theme='light'] .indoor-facility-marker--steps img),
+:global(:root[data-theme='light'] .indoor-facility-marker--elevator img) {
+  filter: none;
+}
+
 :deep(.indoor-facility-marker--steps) {
   border-color: var(--smk-ink);
 }
