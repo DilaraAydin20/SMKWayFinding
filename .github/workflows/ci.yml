@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lockfiles:
+    name: Enforce package-lock.json
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Root lockfile in sync
+        run: npm ci
+
+      - name: Frontend lockfile in sync
+        working-directory: frontend
+        run: npm ci --include=optional
+
+      - name: Backend lockfile in sync
+        working-directory: backend
+        run: npm ci
