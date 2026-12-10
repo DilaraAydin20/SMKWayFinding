@@ -101,6 +101,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closePaletteOn
       <nav class="primary-navigation" :aria-label="t('app.navigation')">
         <RouterLink to="/" @click="closeMenu">{{ t('app.map') }}</RouterLink>
         <RouterLink to="/artworks" @click="closeMenu">{{ t('app.artworks') }}</RouterLink>
+        <RouterLink to="/feedback" @click="closeMenu">{{ t('app.feedback') }}</RouterLink>
       </nav>
       <div class="header-utilities">
         <button

@@ -3,6 +3,7 @@ export default {
     brand: 'Wayfinding',
     map: 'Map',
     artworks: 'Artworks',
+    feedback: 'Feedback',
     navigation: 'Main navigation',
     visitInformation: 'Visitor information',
     language: 'Language',
@@ -163,6 +164,18 @@ export default {
     search: 'Search',
     notFound: 'No artwork found with number {number}.',
     error: 'Could not load the artwork.'
+  },
+  feedback: {
+    title: 'Share your feedback',
+    intro: 'Tell us about your experience using the museum wayfinding app.',
+    age: 'Age (optional)',
+    gender: 'Gender (optional)',
+    comment: 'Your feedback',
+    commentRequired: 'Please enter your feedback before submitting.',
+    submit: 'Submit feedback',
+    submitting: 'Submitting…',
+    submitSuccess: 'Thank you. Your feedback has been submitted.',
+    submitError: 'Could not submit your feedback. Please try again.'
   },
   auth: {
     login: 'Log in',

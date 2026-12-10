@@ -3,6 +3,7 @@ import Artworks from '../views/artworks.vue'
 import Homepage from '../views/homepage.vue'
 import Login from '../views/Login.vue'
 import Register from '../views/Register.vue'
+import Feedback from '../views/feedback.js'
 import { useAuthStore } from '../stores/auth.js'
 
 const router = createRouter({
@@ -21,6 +22,11 @@ const router = createRouter({
       path: '/artworks',
       name: 'artworks',
       component: Artworks
+    },
+    {
+      path: '/feedback',
+      name: 'feedback',
+      component: Feedback
     },
     {
       path: '/login',

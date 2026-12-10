@@ -3,6 +3,7 @@ export default {
     brand: 'Vägvisare',
     map: 'Karta',
     artworks: 'Konstverk',
+    feedback: 'Feedback',
     navigation: 'Huvudnavigation',
     visitInformation: 'Besöksinformation',
     language: 'Språk',
@@ -161,6 +162,18 @@ export default {
     search: 'Sök',
     notFound: 'Inget konstverk hittades med numret {number}.',
     error: 'Det gick inte att läsa in konstverket.'
+  },
+  feedback: {
+    title: 'Lämna feedback',
+    intro: 'Berätta om din upplevelse av museets vägvisningsapp.',
+    age: 'Ålder (valfritt)',
+    gender: 'Kön (valfritt)',
+    comment: 'Din feedback',
+    commentRequired: 'Skriv din feedback innan du skickar den.',
+    submit: 'Skicka feedback',
+    submitting: 'Skickar…',
+    submitSuccess: 'Tack. Din feedback har skickats.',
+    submitError: 'Det gick inte att skicka din feedback. Försök igen.'
   },
   auth: {
     login: 'Logga in',

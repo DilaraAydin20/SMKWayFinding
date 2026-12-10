@@ -3,6 +3,7 @@ export default {
     brand: 'Wegweiser',
     map: 'Karte',
     artworks: 'Kunstwerke',
+    feedback: 'Feedback',
     navigation: 'Hauptnavigation',
     visitInformation: 'Besucherinformationen',
     language: 'Sprache',
@@ -161,6 +162,18 @@ export default {
     search: 'Suchen',
     notFound: 'Kein Kunstwerk mit der Nummer {number} gefunden.',
     error: 'Das Kunstwerk konnte nicht geladen werden.'
+  },
+  feedback: {
+    title: 'Feedback geben',
+    intro: 'Berichten Sie uns von Ihren Erfahrungen mit der Museums-App zur Orientierung.',
+    age: 'Alter (optional)',
+    gender: 'Geschlecht (optional)',
+    comment: 'Ihr Feedback',
+    commentRequired: 'Bitte geben Sie vor dem Absenden Ihr Feedback ein.',
+    submit: 'Feedback senden',
+    submitting: 'Wird gesendet…',
+    submitSuccess: 'Vielen Dank. Ihr Feedback wurde gesendet.',
+    submitError: 'Ihr Feedback konnte nicht gesendet werden. Bitte versuchen Sie es erneut.'
   },
   auth: {
     login: 'Anmelden',

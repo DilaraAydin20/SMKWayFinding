@@ -16,6 +16,7 @@ import User from './models/User.js'
 import syncRouter from './routes/admin.js'
 import authRouter from './routes/auth.js'
 import visitsRouter from './routes/visits.js'
+import feedbackRouter from './routes/feedback.js'
 import { syncFromSmkApi } from './scripts/sync-smk.js'
 
 const app = express()
@@ -121,6 +122,7 @@ app.use('/api/rooms', await import('./routes/rooms.js').then(m => m.default))
 app.use('/api/auth', authRouter)
 app.use('/api/admin', syncRouter)
 app.use('/api/visits', visitsRouter)
+app.use('/api/feedback', feedbackRouter)
 
 // --- TTS (ElevenLabs) ---
 app.post('/api/tts', async (req, res) => {

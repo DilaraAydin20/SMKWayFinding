@@ -3,6 +3,7 @@ export default {
     brand: 'Vejvisning',
     map: 'Kort',
     artworks: 'Kunstværker',
+    feedback: 'Feedback',
     navigation: 'Hovednavigation',
     visitInformation: 'Besøgsinformation',
     language: 'Sprog',
@@ -163,6 +164,18 @@ export default {
     search: 'Søg',
     notFound: 'Fandt ikke et værk med nummeret {number}.',
     error: 'Værket kunne ikke hentes.'
+  },
+  feedback: {
+    title: 'Giv din feedback',
+    intro: 'Fortæl os om din oplevelse med museets vejvisningsapp.',
+    age: 'Alder (valgfrit)',
+    gender: 'Køn (valgfrit)',
+    comment: 'Din feedback',
+    commentRequired: 'Skriv din feedback, før du sender den.',
+    submit: 'Send feedback',
+    submitting: 'Sender…',
+    submitSuccess: 'Tak. Din feedback er sendt.',
+    submitError: 'Din feedback kunne ikke sendes. Prøv igen.'
   },
   auth: {
     login: 'Log ind',

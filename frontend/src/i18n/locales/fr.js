@@ -3,6 +3,7 @@ export default {
     brand: 'Orientation',
     map: 'Plan',
     artworks: 'Œuvres',
+    feedback: 'Avis',
     navigation: 'Navigation principale',
     visitInformation: 'Informations aux visiteurs',
     language: 'Langue',
@@ -161,6 +162,18 @@ export default {
     search: 'Rechercher',
     notFound: 'Aucune œuvre trouvée sous le numéro {number}.',
     error: 'Impossible de charger l’œuvre.'
+  },
+  feedback: {
+    title: 'Donnez votre avis',
+    intro: 'Parlez-nous de votre expérience avec l’application de navigation du musée.',
+    age: 'Âge (facultatif)',
+    gender: 'Genre (facultatif)',
+    comment: 'Votre avis',
+    commentRequired: 'Veuillez saisir votre avis avant de l’envoyer.',
+    submit: 'Envoyer',
+    submitting: 'Envoi en cours…',
+    submitSuccess: 'Merci. Votre avis a été envoyé.',
+    submitError: 'Impossible d’envoyer votre avis. Veuillez réessayer.'
   },
   auth: {
     login: 'Se connecter',

@@ -3,6 +3,7 @@ export default {
     brand: 'Orientamento',
     map: 'Mappa',
     artworks: 'Opere',
+    feedback: 'Feedback',
     navigation: 'Navigazione principale',
     visitInformation: 'Informazioni per i visitatori',
     language: 'Lingua',
@@ -161,6 +162,18 @@ export default {
     search: 'Cerca',
     notFound: 'Nessuna opera trovata con il numero {number}.',
     error: 'Impossibile caricare l’opera.'
+  },
+  feedback: {
+    title: 'Lascia un feedback',
+    intro: 'Raccontaci la tua esperienza con l’app di orientamento del museo.',
+    age: 'Età (facoltativa)',
+    gender: 'Genere (facoltativo)',
+    comment: 'Il tuo feedback',
+    commentRequired: 'Inserisci il feedback prima di inviarlo.',
+    submit: 'Invia feedback',
+    submitting: 'Invio…',
+    submitSuccess: 'Grazie. Il tuo feedback è stato inviato.',
+    submitError: 'Impossibile inviare il feedback. Riprova.'
   },
   auth: {
     login: 'Accedi',
