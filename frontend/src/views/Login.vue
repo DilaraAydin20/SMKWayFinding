@@ -86,9 +86,19 @@ export default {
 </template>
 
 <style scoped>
+.app-main {
+  /* Override the homepage's >=1024px grid layout (homepage.vue) so the
+     card is centered instead of landing in the first grid column. */
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  padding-bottom: 20px;
+}
+
 .auth-card {
   width: min(100%, 420px);
-  margin: 40px auto;
+  margin: 0 auto;
   padding: 32px;
   border: 1px solid var(--smk-line);
   background: var(--smk-paper);
@@ -167,7 +177,7 @@ export default {
 
 @media (max-width: 480px) {
   .auth-card {
-    margin: 20px 14px;
+    margin: 20px 0;
     padding: 24px 18px;
   }
 
