@@ -19,12 +19,12 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: |
-          npm ci --include=optional --workspaces=false
+          npm ci --include=optional
           npm run build
 
       - name: Install backend dependencies
         working-directory: backend
-        run: npm ci --omit=dev --workspaces=false
+        run: npm ci --omit=dev
 
       - name: Assemble package
         run: |
