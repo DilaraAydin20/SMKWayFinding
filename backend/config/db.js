@@ -8,10 +8,18 @@ const DB_USER = process.env.DB_USER || 'root'
 const DB_PASSWORD = process.env.DB_PASSWORD || undefined
 const DB_HOST = process.env.DB_HOST || 'localhost'
 const DB_PORT = parseInt(process.env.DB_PORT || '3306', 10)
-// Azure MySQL requires TLS; keep it off for a local MySQL
-const dialectOptions = process.env.DB_SSL === 'true'
+// Azure MySQL requires TLS; keep it off for a local MySQL.
+const usesTls = process.env.DB_SSL === 'true'
+const allowsLocalPublicKeyRetrieval =
+  process.env.NODE_ENV === 'development' &&
+  process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true' &&
+  !usesTls
+
+const dialectOptions = usesTls
   ? { ssl: { rejectUnauthorized: true } }
-  : {}
+  : allowsLocalPublicKeyRetrieval
+    ? { allowPublicKeyRetrieval: true }
+    : {}
 // Create database if it doesn't exist
 async function ensureDatabase() {
   // Connect without a database — connects to the MySQL server itself

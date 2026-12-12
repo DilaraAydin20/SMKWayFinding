@@ -67,6 +67,25 @@ DEEPL_API_URL=https://api-free.deepl.com/v2/translate
 
 Keep both keys on the backend; do not use `VITE_` variables or commit secrets. If `DEEPL_API_KEY` is not configured, the app continues to show the Danish original and an unavailable-translation notice.
 
+Local MySQL installations using `caching_sha2_password` may require RSA public-key retrieval. To enable this only for local development, set:
+
+```env
+NODE_ENV=development
+DB_SSL=false
+DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true
+```
+
+This option is ignored outside development and when `DB_SSL=true`. Prefer TLS and a trusted server public key whenever possible.
+
+For local development, you can bypass admin authentication for the sync routes by setting the following in the ignored `backend/.env.local` file:
+
+```env
+NODE_ENV=development
+ALLOW_LOCAL_ADMIN_SYNC=true
+```
+
+This override is disabled unless `NODE_ENV` is exactly `development`. It does not apply to production or any environment where `NODE_ENV` is unset.
+
 For production, build the frontend with `npm run build`, set `ELEVENLABS_API_KEY` and (optionally) `DEEPL_API_KEY` in the server's environment, and run `npm start`. The Express server serves the built frontend and the `/api/tts` and `/api/translate` endpoints. Use `https://api.deepl.com/v2/translate` for a DeepL Pro account.
 
 ## QR Code Format
