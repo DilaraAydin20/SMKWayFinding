@@ -863,7 +863,7 @@ export default {
           const cached = JSON.parse(localStorage.getItem(cacheKey))
           if (
             cached &&
-            this.hasIndoorMapData(cached.data) &&
+            this.hasRenderableRoomData(cached.data) &&
             Number.isFinite(cached.timestamp) &&
             cached.timestamp <= Date.now()
           ) {
@@ -878,21 +878,26 @@ export default {
       }
       return null
     },
-    hasIndoorMapData(data) {
-      return Array.isArray(data?.elements) && data.elements.some(element => {
-        const tags = element.tags
-        return tags && (
-          tags.indoor ||
-          tags.door ||
-          tags.highway === 'steps' ||
-          tags.highway === 'elevator' ||
-          (tags.elevator && tags.elevator !== 'no')
-        )
-      })
+    hasRenderableRoomData(data) {
+      if (!Array.isArray(data?.elements)) return false
+
+      const nodeIds = new Set(
+        data.elements
+          .filter(element => element.type === 'node')
+          .map(element => element.id)
+      )
+
+      return data.elements.some(element =>
+        element.type === 'way' &&
+        (element.tags?.indoor === 'room' || element.tags?.indoor === 'area') &&
+        Array.isArray(element.nodes) &&
+        element.nodes.length >= 3 &&
+        element.nodes.every(nodeId => nodeIds.has(nodeId))
+      )
     },
     cacheOSMData(data) {
-      if (!this.hasIndoorMapData(data)) {
-        console.warn('Not caching an Overpass response without indoor map features')
+      if (!this.hasRenderableRoomData(data)) {
+        console.warn('Not caching an OSM response without renderable room polygons')
         return
       }
 
@@ -997,8 +1002,8 @@ export default {
           }
 
           const data = await response.json()
-          if (!this.hasIndoorMapData(data)) {
-            throw new Error('Overpass returned no indoor map features')
+          if (!this.hasRenderableRoomData(data)) {
+            throw new Error('Overpass returned no renderable room polygons')
           }
           console.log(`Received ${data.elements.length} OSM elements from ${new URL(endpoint).hostname}`)
           return data
@@ -1077,8 +1082,8 @@ export default {
           }))
         ]
         const data = { elements }
-        if (!this.hasIndoorMapData(data)) {
-          throw new Error('OpenStreetMap API returned no indoor map features')
+        if (!this.hasRenderableRoomData(data)) {
+          throw new Error('OpenStreetMap API returned no renderable room polygons')
         }
         console.log(`Received ${elements.length} OSM elements from the OpenStreetMap API`)
         return data
